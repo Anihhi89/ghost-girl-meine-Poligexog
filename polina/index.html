@@ -1,0 +1,2052 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ghost girl</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000;
+      font-family: Georgia, 'Times New Roman', serif;
+      color: #f7ecf0;
+      user-select: none;
+    }
+
+    canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Стартовый экран */
+    .intro {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      background: radial-gradient(circle at center, rgba(22, 4, 12, 0.94) 0%, #000 72%);
+      transition: opacity 0.85s ease, visibility 0.85s ease;
+    }
+
+    .intro.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .intro-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #f8b4cf;
+      box-shadow: 0 0 22px 8px rgba(255, 95, 160, 0.72);
+      animation: pulseDot 2s ease-in-out infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 0.72; }
+      50% { transform: scale(1.55); opacity: 1; }
+    }
+
+    .intro-title {
+      font-family: 'Courier New', Consolas, monospace;
+      font-size: clamp(1.4rem, 5vw, 2.15rem);
+      letter-spacing: 0.34em;
+      text-transform: lowercase;
+      color: #fff2f6;
+      text-shadow:
+        0 0 18px rgba(255, 95, 165, 0.72),
+        0 0 42px rgba(255, 50, 125, 0.32);
+    }
+
+    .intro-sub {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 0.8rem;
+      letter-spacing: 0.18em;
+      color: rgba(255, 212, 228, 0.68);
+      margin-top: -6px;
+    }
+
+    .open-btn {
+      margin-top: 10px;
+      padding: 12px 36px;
+      font-family: 'Courier New', Consolas, monospace;
+      font-size: 0.86rem;
+      letter-spacing: 0.26em;
+      text-transform: lowercase;
+      color: #fff;
+      background: rgba(255, 85, 150, 0.14);
+      border: 1px solid rgba(255, 165, 205, 0.52);
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 0 30px rgba(255, 70, 145, 0.25);
+      transition: transform 0.22s ease, background 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    .open-btn:hover {
+      transform: scale(1.05);
+      background: rgba(255, 85, 150, 0.26);
+      box-shadow: 0 0 40px rgba(255, 85, 155, 0.48);
+    }
+
+    /* Послание — чистая типографика без рамок и карточек */
+    .letter-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 16;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 26px 86px;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.85s ease, visibility 0.85s ease;
+    }
+
+    .letter-layer.visible {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .letter-stream {
+      max-width: 620px;
+      width: 100%;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      transition: opacity 1.05s ease;
+    }
+
+    .letter-stream.cleared {
+      opacity: 0;
+    }
+
+    .letter-line {
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: clamp(0.98rem, 3.6vw, 1.28rem);
+      line-height: 1.62;
+      letter-spacing: 0.02em;
+      color: rgba(255, 239, 244, 0.96);
+      text-shadow:
+        0 0 24px rgba(255, 110, 150, 0.28),
+        0 2px 18px rgba(0, 0, 0, 0.94);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 1.05s ease, transform 1.05s ease;
+    }
+
+    .letter-line.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .letter-line.name {
+      font-size: clamp(1.22rem, 4.4vw, 1.6rem);
+      letter-spacing: 0.14em;
+      color: #ffdce8;
+      text-shadow: 0 0 28px rgba(255, 110, 165, 0.56);
+      margin-bottom: 2px;
+    }
+
+    .letter-line.soft {
+      color: #ffe6b8;
+      font-style: italic;
+      text-shadow: 0 0 24px rgba(255, 195, 105, 0.44);
+    }
+
+    /* Финальные строки после чистой паузы */
+    .final-wrap {
+      position: fixed;
+      inset: 0;
+      z-index: 18;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      padding: 28px;
+      text-align: center;
+    }
+
+    .final-line {
+      max-width: 640px;
+      font-family: Georgia, 'Times New Roman', serif;
+      font-style: italic;
+      font-size: clamp(1.12rem, 4vw, 1.52rem);
+      line-height: 1.55;
+      letter-spacing: 0.04em;
+      color: rgba(255, 238, 224, 0.96);
+      text-shadow:
+        0 0 28px rgba(255, 185, 130, 0.36),
+        0 0 60px rgba(255, 95, 145, 0.18);
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 1.6s ease, transform 1.6s ease;
+    }
+
+    .final-line.second {
+      font-size: clamp(0.96rem, 3.4vw, 1.24rem);
+      color: rgba(255, 224, 212, 0.92);
+      text-shadow:
+        0 0 24px rgba(255, 145, 165, 0.34),
+        0 0 48px rgba(255, 95, 145, 0.16);
+    }
+
+    .final-line.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Минималистичная нижняя полоса прогресса + пауза */
+    .hud {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 22;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      width: min(94vw, 680px);
+      opacity: 0;
+      transition: opacity 0.7s ease;
+    }
+
+    .hud.visible {
+      opacity: 1;
+    }
+
+    .hud-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pause-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 195, 220, 0.28);
+      background: rgba(255, 255, 255, 0.04);
+      color: rgba(255, 228, 238, 0.78);
+      font-family: 'Courier New', monospace;
+      font-size: 0.62rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: border-color 0.2s, color 0.2s, background 0.2s;
+    }
+
+    .pause-btn:hover {
+      border-color: rgba(255, 170, 210, 0.68);
+      color: #fff;
+      background: rgba(255, 90, 155, 0.16);
+    }
+
+    .bar-wrap {
+      flex: 1;
+      height: 16px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    .bar-bg {
+      width: 100%;
+      height: 1.5px;
+      background: rgba(255, 200, 225, 0.18);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #ff7eb6, #ffd7a6);
+      box-shadow: 0 0 8px rgba(255, 110, 175, 0.65);
+    }
+
+    .time-text {
+      font-family: 'Courier New', monospace;
+      font-size: 0.62rem;
+      letter-spacing: 0.06em;
+      color: rgba(255, 205, 225, 0.48);
+      flex-shrink: 0;
+      min-width: 28px;
+      text-align: right;
+    }
+
+    /* Debug-кнопки: скрыты по умолчанию, открываются по ?debug=1 или клавише D */
+    .debug-bar {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .debug-bar.open {
+      display: flex;
+    }
+
+    .dbg-btn {
+      font-family: 'Courier New', monospace;
+      font-size: 0.56rem;
+      letter-spacing: 0.05em;
+      text-transform: lowercase;
+      color: rgba(255, 214, 232, 0.74);
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 165, 205, 0.22);
+      border-radius: 999px;
+      padding: 4px 7px;
+      cursor: pointer;
+    }
+
+    .dbg-btn.active {
+      color: #fff;
+      border-color: rgba(255, 150, 195, 0.8);
+      background: rgba(255, 70, 145, 0.26);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <!-- Послание Полине (1:00 — 1:22) -->
+  <div class="letter-layer" id="letterLayer">
+    <div class="letter-stream" id="letterStream">
+      <div class="letter-line name" data-delay="0.3">Полина,</div>
+      <div class="letter-line" data-delay="2.8">честно, даже после нашего диалога<br>я не могу перестать думать о тебе.</div>
+      <div class="letter-line" data-delay="6.8">я понимаю тебя — что ты не хочешь ещё раз,<br>не дай бог, испытать ту боль…</div>
+      <div class="letter-line" data-delay="11.0">но всё равно я так тебя люблю,<br>что слёзы сами текут по щекам.</div>
+      <div class="letter-line" data-delay="15.0">я так не хочу видеть твою улыбку<br>кому-нибудь другому.</div>
+      <div class="letter-line soft" data-delay="18.6">прости меня, Полин, за это послание.</div>
+    </div>
+  </div>
+
+  <!-- Финальные строки после чистой паузы -->
+  <div class="final-wrap">
+    <div class="final-line" id="finalLine">мне жаль, что всё так вышло.</div>
+    <div class="final-line second" id="finalLine2">даже сейчас я надеюсь, что наши судьбы рано или поздно переплетутся и смогут любить друг друга.</div>
+  </div>
+
+  <!-- Минималистичная панель управления -->
+  <div class="hud" id="hud">
+    <div class="debug-bar" id="debugBar">
+      <button class="dbg-btn" data-seek="0"  data-scene="lily">0:00 лилия</button>
+      <button class="dbg-btn" data-seek="5"  data-scene="eye">0:05 глаз</button>
+      <button class="dbg-btn" data-seek="11" data-scene="lips">0:11 губы</button>
+      <button class="dbg-btn" data-seek="16" data-scene="peony">0:16 пион</button>
+      <button class="dbg-btn" data-seek="21" data-scene="eyes_tear">0:21 слеза</button>
+      <button class="dbg-btn" data-seek="27" data-scene="heart_real">0:27 сердце</button>
+      <button class="dbg-btn" data-seek="33" data-scene="rose">0:33 роза</button>
+      <button class="dbg-btn" data-seek="38" data-scene="hands">0:38 руки</button>
+      <button class="dbg-btn" data-seek="45" data-scene="ecg">0:45 экг</button>
+      <button class="dbg-btn" data-seek="51" data-scene="heart_langs">0:51 языки</button>
+      <button class="dbg-btn" data-seek="60" data-scene="letter">1:00 письмо</button>
+      <button class="dbg-btn" data-seek="83" data-scene="final">1:23 финал</button>
+    </div>
+    <div class="hud-row">
+      <button class="pause-btn" id="pauseBtn" title="Пауза / продолжить">❚❚</button>
+      <div class="bar-wrap" id="barWrap" title="Перемотать">
+        <div class="bar-bg"><div class="bar-fill" id="barFill"></div></div>
+      </div>
+      <span class="time-text" id="timeCur">0:00</span>
+    </div>
+  </div>
+
+  <!-- Стартовый экран -->
+  <div class="intro" id="intro">
+    <div class="intro-dot"></div>
+    <div class="intro-title">ghost girl</div>
+    <div class="intro-sub">лучше слушать в наушниках</div>
+    <button class="open-btn" id="openBtn">открыть</button>
+  </div>
+
+  <!-- Ровно 90 сек, БЕЗ loop -->
+  <audio id="audio" src="song_90s.mp3" preload="auto"></audio>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // =========================================================================
+      //  РАСКАДРОВКА РОВНО НА 1:30 (11 СЦЕН ПО 5–9 СЕК)
+      // =========================================================================
+      const DURATION = 90.0;
+      const FADE_OUT_START = 85.2;
+
+      const T_EYE = 5.0;
+      const T_LIPS = 11.0;
+      const T_PEONY = 16.0;
+      const T_EYES_TEAR = 21.0;
+      const T_HEART_REAL = 27.0;
+      const T_ROSE = 33.0;
+      const T_HANDS = 38.0;
+      const T_ECG = 45.0;
+      const T_HEART_LANGS = 51.0;
+      const T_LETTER = 60.0;
+      const T_LETTER_CLEAR = 81.2;
+      const T_FINAL = 82.4;
+      const T_FINAL_2 = 84.8;
+
+      // 120 СТРОГО УНИКАЛЬНЫХ переводов «Я люблю тебя» (без мусора и дублей)
+      const LOVE_120 = [
+        'Я люблю тебя', 'I love you', "Je t'aime", 'Te amo', 'Ti amo', 'Ich liebe dich',
+        'Eu te amo', '愛してる', '사랑해', '我爱你', 'Seni seviyorum', 'Kocham cię',
+        'Miluji tě', 'Ľúbim ťa', 'Ik hou van jou', "Σ' αγαπώ", 'Jag älskar dig', 'Jeg elsker deg',
+        'Jeg elsker dig', 'Rakastan sinua', 'Te iubesc', 'Szeretlek', 'Обичам те', 'Волим те',
+        'Volim te', 'Ljubim te', 'Të dua', 'Я цябе кахаю', 'Я тебе кохаю', 'Aš tave myliu',
+        'Es tevi mīlu', 'Ma armastan sind', 'Ég elska þig', 'Tá grá agam duit', 'Tha gaol agam ort', 'Rwy’n dy garu di',
+        'Maite zaitut', "T'estimo", 'Ámote', 'Amote', 'Ti vogliu bene', 'Te voglio bene',
+        'Te amu', 'Inħobbok', 'Ես քեզ սիրում եմ', 'მე შენ მიყვარხარ', 'Mən səni sevirəm', 'Мен сені жақсы көремін',
+        'Men seni sevaman', 'Мен сени сүйөм', 'Ман туро дӯст медорам', 'Men seni söýýärin', 'Мин сине яратам', 'Мин һине яратам',
+        'Эпĕ сана юрататăп', 'Би чамд хайртай', 'أحبك', 'אני אוהב אותך', 'دوستت دارم', 'زه تا سره مینه لرم',
+        'Ez ji te hez dikim', 'میں تم سے پیار کرتا ہوں', 'मैं तुमसे प्यार करता हूँ', 'আমি তোমায় ভালোবাসি', 'ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ', 'હું તને પ્રેમ કરું છું',
+        'मी तुझ्यावर प्रेम करतो', 'நான் உன்னை காதலிக்கிறேன்', 'నేను నిన్ను ప్రేమిస్తున్నాను', 'ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ', 'ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു', 'මම ඔයාට ආදරෙයි',
+        'म तिमीलाई माया गर्छु', 'ฉันรักคุณ', 'ຂ້ອຍຮັກເຈົ້າ', 'ខ្ញុំស្រលាញ់អ្នក', 'မင်းကိုချစ်တယ်', 'Anh yêu em',
+        'Aku cinta kamu', 'Saya cinta padamu', 'Mahal kita', 'Gihigugma tika', 'Ay-ayaten ka', 'Kula tresna sampeyan',
+        'Abdi bogoh ka anjeun', 'Nakupenda', 'Ngiyakuthanda', 'Ndiyakuthanda', 'Ke a go rata', 'Ke a u rata',
+        'Ndinokuda', 'Mo nifẹ rẹ', 'A hụrụ m gị n’anya', 'Ina son ki', 'Waan ku jeclahay', 'እወድሃለሁ',
+        'የፍቅርሃ', 'Tiako ianao', 'Ek is lief vir jou', 'Aroha ahau ki a koe', 'Aloha wau iā ʻoe', 'Ou te alofa ia te oe',
+        'ʻOku ou ʻofa atu', 'Au domoni iko', 'Mi amas vin', 'Amo te', 'Ech hunn dech gär', 'Ik hâld fan dy',
+        'Ik heb oe lief', 'Eu te am', 'Te stim', 'I mog di', 'I ha di gärn', 'T’aimi',
+        'Me’n amu', 'Rohayhu', 'Nimitztlazohtla', 'Mwen renmen ou', 'Ndagukunda', 'Kuyayki'
+      ];
+
+      const HEART_PALETTE = [
+        [255, 70, 35],
+        [255, 130, 45],
+        [255, 45, 45],
+        [255, 190, 90],
+        [255, 95, 60]
+      ];
+
+      // =========================================================================
+      //  DOM И СОСТОЯНИЕ
+      // =========================================================================
+      const audio = document.getElementById('audio');
+      const intro = document.getElementById('intro');
+      const openBtn = document.getElementById('openBtn');
+      const hud = document.getElementById('hud');
+      const pauseBtn = document.getElementById('pauseBtn');
+      const barWrap = document.getElementById('barWrap');
+      const barFill = document.getElementById('barFill');
+      const timeCur = document.getElementById('timeCur');
+      const debugBar = document.getElementById('debugBar');
+      const dbgBtns = Array.from(document.querySelectorAll('.dbg-btn'));
+      const letterLayer = document.getElementById('letterLayer');
+      const letterStream = document.getElementById('letterStream');
+      const letterLines = Array.from(document.querySelectorAll('.letter-line'));
+      const finalLine = document.getElementById('finalLine');
+      const finalLine2 = document.getElementById('finalLine2');
+
+      const isFileProtocol = window.location.protocol === 'file:';
+      let debugOpen = new URLSearchParams(window.location.search).get('debug') === '1';
+      if (debugOpen) debugBar.classList.add('open');
+
+      let started = false;
+      let isPaused = false;
+      let ended = false;
+      let usingFallbackClock = false;
+      let audioReady = false;
+      let virtualTime = 0;
+      let lastFrameNow = performance.now();
+
+      let audioCtx = null, analyser = null, freqData = null, filterNode = null, gainNode = null;
+      let hbCtx = null, lastBeatCycleIndex = -1;
+      let smoothBeat = 0, letterCleared = false, finalShown = false, final2Shown = false;
+
+      function fmtTime(sec) {
+        sec = Math.max(0, Math.min(DURATION, sec));
+        return `${Math.floor(sec / 60)}:${Math.floor(sec % 60) < 10 ? '0' : ''}${Math.floor(sec % 60)}`;
+      }
+      function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+      function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+      function easeInOutCubic(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+
+      function initMusicAudio() {
+        if (isFileProtocol || audioCtx) return;
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          audioCtx = new AC();
+          const src = audioCtx.createMediaElementSource(audio);
+          filterNode = audioCtx.createBiquadFilter();
+          filterNode.type = 'lowpass';
+          filterNode.frequency.value = 20000;
+          filterNode.Q.value = 0.65;
+          analyser = audioCtx.createAnalyser();
+          analyser.fftSize = 256;
+          analyser.smoothingTimeConstant = 0.78;
+          gainNode = audioCtx.createGain();
+          gainNode.gain.value = 0.86;
+          src.connect(filterNode);
+          filterNode.connect(analyser);
+          analyser.connect(gainNode);
+          gainNode.connect(audioCtx.destination);
+          freqData = new Uint8Array(analyser.frequencyBinCount);
+        } catch (e) { audioCtx = null; }
+      }
+
+      function initHeartbeatAudio() {
+        if (hbCtx) return;
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) hbCtx = new AC();
+        } catch (e) { hbCtx = null; }
+      }
+
+      function triggerHeartbeatSound() {
+        if (!hbCtx || isPaused || ended) return;
+        if (hbCtx.state === 'suspended') hbCtx.resume().catch(() => {});
+        try {
+          const now = hbCtx.currentTime;
+          const thump = (offset, fStart, fEnd, peakGain, dur) => {
+            const osc = hbCtx.createOscillator();
+            const lp = hbCtx.createBiquadFilter();
+            const g = hbCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(fStart, now + offset);
+            osc.frequency.exponentialRampToValueAtTime(fEnd, now + offset + dur);
+            lp.type = 'lowpass';
+            lp.frequency.setValueAtTime(140, now + offset);
+            lp.frequency.exponentialRampToValueAtTime(48, now + offset + dur);
+            g.gain.setValueAtTime(0.0001, now + offset);
+            g.gain.linearRampToValueAtTime(peakGain, now + offset + 0.018);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + offset + dur);
+            osc.connect(lp); lp.connect(g); g.connect(hbCtx.destination);
+            osc.start(now + offset); osc.stop(now + offset + dur + 0.03);
+          };
+          thump(0.00, 55, 35, 0.44, 0.21);
+          thump(0.24, 48, 30, 0.29, 0.20);
+        } catch (e) {}
+      }
+
+      function getCurrentTime(dt) {
+        if (!started) return 0;
+        if (ended) return DURATION;
+        if (!isPaused) {
+          if (!usingFallbackClock && audioReady && !audio.paused) virtualTime = audio.currentTime;
+          else virtualTime += dt;
+        }
+        if (virtualTime >= DURATION) {
+          virtualTime = DURATION; ended = true;
+          try { audio.pause(); } catch (e) {}
+          pauseBtn.textContent = '↻';
+        }
+        return virtualTime;
+      }
+
+      function updateAudioDynamics(t) {
+        let fade = 1;
+        if (t >= FADE_OUT_START) {
+          fade = Math.max(0, 1 - (t - FADE_OUT_START) / (DURATION - FADE_OUT_START));
+          fade *= fade;
+        }
+        const duck = (t >= T_HEART_REAL && t < T_ROSE) ? 0.56 : 1.0;
+        const vol = 0.86 * fade * duck;
+        if (gainNode && audioCtx) gainNode.gain.setTargetAtTime(vol, audioCtx.currentTime, 0.10);
+        else { try { audio.volume = Math.max(0, Math.min(1, vol)); } catch (e) {} }
+        if (filterNode && audioCtx) {
+          const lp = clamp01((t - T_LETTER) / 2.0);
+          filterNode.frequency.setTargetAtTime(20000 - easeInOutCubic(lp) * 18950, audioCtx.currentTime, 0.14);
+        }
+      }
+
+      function getBeatEnergy(t) {
+        if (!started || isPaused || ended) return 0;
+        if (analyser && freqData && audioReady && !audio.paused) {
+          analyser.getByteFrequencyData(freqData);
+          let sum = 0; for (let i = 0; i < 10; i++) sum += freqData[i];
+          const live = sum / (10 * 255);
+          if (live > 0.025) return live;
+        }
+        if (t < 24) return 0.14 + 0.09 * Math.sin(t * 2.8);
+        return Math.exp(-((t * 1.98) % 1) * 5.8) * (t >= 45 && t < 60 ? 0.94 : 0.52);
+      }
+
+      function seekTo(sec) {
+        sec = Math.max(0, Math.min(DURATION - 0.1, sec));
+        virtualTime = sec; ended = false; lastBeatCycleIndex = -1;
+        pauseBtn.textContent = isPaused ? '▶' : '❚❚';
+        try { audio.currentTime = sec; } catch (e) {}
+        if (!isPaused && started && !usingFallbackClock) audio.play().catch(() => { usingFallbackClock = true; });
+        updateTextScenes(sec);
+      }
+
+      function togglePause() {
+        if (ended) { isPaused = false; seekTo(0); return; }
+        isPaused = !isPaused;
+        pauseBtn.textContent = isPaused ? '▶' : '❚❚';
+        if (isPaused) { try { audio.pause(); } catch (e) {} }
+        else if (!usingFallbackClock) {
+          if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+          if (hbCtx && hbCtx.state === 'suspended') hbCtx.resume().catch(() => {});
+          audio.play().catch(() => { usingFallbackClock = true; });
+        }
+      }
+
+      audio.addEventListener('canplay', () => { audioReady = true; });
+      audio.addEventListener('error', () => { usingFallbackClock = true; audioReady = false; });
+
+      openBtn.addEventListener('click', () => {
+        started = true; isPaused = false; ended = false; virtualTime = 0; lastBeatCycleIndex = -1;
+        lastFrameNow = performance.now();
+        intro.classList.add('hidden'); hud.classList.add('visible');
+        initMusicAudio(); initHeartbeatAudio();
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        if (hbCtx && hbCtx.state === 'suspended') hbCtx.resume().catch(() => {});
+        try {
+          audio.volume = 0.86;
+          const p = audio.play();
+          if (p && typeof p.then === 'function') p.then(() => { audioReady = true; usingFallbackClock = false; }).catch(() => { usingFallbackClock = true; });
+        } catch (e) { usingFallbackClock = true; }
+      });
+
+      pauseBtn.addEventListener('click', togglePause);
+      barWrap.addEventListener('click', (e) => seekTo(clamp01((e.clientX - barWrap.getBoundingClientRect().left) / barWrap.getBoundingClientRect().width) * DURATION));
+      dbgBtns.forEach((b) => b.addEventListener('click', () => { if (!started) openBtn.click(); seekTo(parseFloat(b.getAttribute('data-seek'))); }));
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'd' || e.key === 'D' || e.key === 'в' || e.key === 'В') { debugOpen = !debugOpen; debugBar.classList.toggle('open', debugOpen); }
+        else if (e.key === ' ' && started) { e.preventDefault(); togglePause(); }
+      });
+
+      function updateTextScenes(t) {
+        const inLetter = (t >= T_LETTER && t < T_LETTER_CLEAR + 0.55);
+        const showFinal = (t >= T_FINAL);
+        const showFinal2 = (t >= T_FINAL_2);
+        letterLayer.classList.toggle('visible', inLetter);
+        if (t >= T_LETTER && t < T_LETTER_CLEAR) {
+          letterCleared = false; letterStream.classList.remove('cleared');
+          const el = t - T_LETTER;
+          for (let i = 0; i < letterLines.length; i++) letterLines[i].classList.toggle('show', el >= parseFloat(letterLines[i].getAttribute('data-delay')));
+        } else if (t >= T_LETTER_CLEAR) {
+          if (!letterCleared) { letterCleared = true; letterStream.classList.add('cleared'); for (let i = 0; i < letterLines.length; i++) letterLines[i].classList.remove('show'); }
+        } else {
+          letterCleared = false; letterStream.classList.remove('cleared'); for (let i = 0; i < letterLines.length; i++) letterLines[i].classList.remove('show');
+        }
+        if (showFinal !== finalShown) { finalShown = showFinal; finalLine.classList.toggle('show', finalShown); }
+        if (showFinal2 !== final2Shown) { final2Shown = showFinal2; finalLine2.classList.toggle('show', final2Shown); }
+      }
+
+      function getScene(t) {
+        if (!started) return 'lily';
+        if (t < T_EYE) return 'lily';
+        if (t < T_LIPS) return 'eye';
+        if (t < T_PEONY) return 'lips';
+        if (t < T_EYES_TEAR) return 'peony';
+        if (t < T_HEART_REAL) return 'eyes_tear';
+        if (t < T_ROSE) return 'heart_real';
+        if (t < T_HANDS) return 'rose';
+        if (t < T_ECG) return 'hands';
+        if (t < T_HEART_LANGS) return 'ecg';
+        if (t < T_LETTER) return 'heart_langs';
+        return t >= T_FINAL ? 'final' : 'letter';
+      }
+
+      // =========================================================================
+      //  CANVAS + ASCII Z-BUFFER + БЫСТРЫЙ GLOW + ЖИВОЙ ФОН (+, =, -, ///)
+      // =========================================================================
+      const canvas = document.getElementById('scene');
+      const ctx = canvas.getContext('2d');
+      const artCanvas = document.createElement('canvas');
+      const artCtx = artCanvas.getContext('2d');
+      const glowA = document.createElement('canvas');
+      const glowACtx = glowA.getContext('2d');
+      const glowB = document.createElement('canvas');
+      const glowBCtx = glowB.getContext('2d');
+
+      const scanCanvas = document.createElement('canvas');
+      scanCanvas.width = 4; scanCanvas.height = 4;
+      const sCtx = scanCanvas.getContext('2d');
+      sCtx.fillStyle = 'rgba(0,0,0,0.16)';
+      sCtx.fillRect(0, 0, 4, 1);
+      const scanPattern = ctx.createPattern(scanCanvas, 'repeat');
+
+      let W = 0, H = 0, dpr = 1;
+      let cellW = 6, cellH = 8, cols = 0, rows = 0;
+      let zBuf = new Float32Array(1), rBuf = new Uint8Array(1), gBuf = new Uint8Array(1), bBuf = new Uint8Array(1), aBuf = new Float32Array(1), chBuf = new Uint16Array(1);
+
+      function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = window.innerWidth; H = window.innerHeight;
+        canvas.width = Math.floor(W * dpr); canvas.height = Math.floor(H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        artCanvas.width = canvas.width; artCanvas.height = canvas.height;
+        artCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        glowA.width = Math.max(1, Math.floor(W / 4)); glowA.height = Math.max(1, Math.floor(H / 4));
+        glowB.width = Math.max(1, Math.floor(W / 8)); glowB.height = Math.max(1, Math.floor(H / 8));
+
+        const minDim = Math.min(W, H);
+        cellH = minDim < 520 ? 7.2 : 8.6;
+        cellW = cellH * 0.60;
+        cols = Math.ceil(W / cellW); rows = Math.ceil(H / cellH);
+        const total = cols * rows;
+        zBuf = new Float32Array(total); rBuf = new Uint8Array(total); gBuf = new Uint8Array(total); bBuf = new Uint8Array(total); aBuf = new Float32Array(total); chBuf = new Uint16Array(total);
+        buildHeart120Layout();
+      }
+
+      let targetYaw = 0, targetPitch = 0, curYaw = 0, curPitch = 0;
+      window.addEventListener('mousemove', (e) => { targetYaw = ((e.clientX / W) - 0.5) * 0.52; targetPitch = ((e.clientY / H) - 0.5) * 0.28; });
+      window.addEventListener('touchmove', (e) => { if (e.touches.length) { targetYaw = ((e.touches[0].clientX / W) - 0.5) * 0.52; targetPitch = ((e.touches[0].clientY / H) - 0.5) * 0.28; } }, { passive: true });
+
+      const SHADE = '.:-=+*#%@';
+      let rng = 202699;
+      function rand() { rng = (rng * 16807) % 2147483647; return (rng - 1) / 2147483646; }
+
+      // Живой фоновый слой: чёткая сетка +, =, - и заметные бегущие малиновые ///
+      function renderLivingBackground(time, beat, scene) {
+        const bgStepX = 24;
+        const bgStepY = 18;
+        const bCols = Math.ceil(W / bgStepX);
+        const bRows = Math.ceil(H / bgStepY);
+        const cx = W * 0.5, cy = H * 0.5;
+        const maxR = Math.hypot(cx, cy);
+        const isText = (scene === 'letter' || scene === 'final');
+        const dimCenter = isText ? 0.08 : 0.24;
+        const sideBoost = isText ? 0.55 : 1.0;
+        const bgChars = ['+', '=', '-'];
+
+        ctx.font = `12px 'Courier New', monospace`;
+        ctx.textBaseline = 'top';
+        ctx.textAlign = 'left';
+
+        for (let r = 0; r < bRows; r++) {
+          const y = r * bgStepY;
+          for (let c = 0; c < bCols; c++) {
+            const x = c * bgStepX;
+            const distN = Math.hypot(x - cx, y - cy) / maxR;
+            let centerMask = clamp01(dimCenter + distN * 1.1) * sideBoost;
+            // Приглушаем фоновую сетку непосредственно под областью сердца из слов
+            if (scene === 'heart_langs') {
+              const gH = heartGeom();
+              const hDist = Math.hypot((x - gH.cx) / (gH.sX * 1.18), (y - gH.cy) / (gH.sY * 1.18));
+              centerMask *= clamp01(0.14 + Math.max(0, hDist - 0.82) * 1.45);
+            }
+
+            // Диагональные бегущие малиновые штрихи ///
+            const diagWave = Math.sin((c * 0.58 - r * 0.42) - time * 2.9);
+            const isSlash = diagWave > 0.72;
+
+            const twinkle = 0.62 + 0.38 * Math.sin(time * 2.4 + c * 1.7 + r * 2.3);
+            if (isSlash) {
+              const a = (0.32 + beat * 0.30) * centerMask * twinkle;
+              ctx.fillStyle = `rgba(228, 42, 76, ${a.toFixed(3)})`;
+              ctx.fillText('///', x, y);
+            } else {
+              const ch = bgChars[(r + c + Math.floor(time * 0.9)) % 3];
+              const a = (0.16 + beat * 0.12) * centerMask * twinkle;
+              ctx.fillStyle = `rgba(206, 134, 152, ${a.toFixed(3)})`;
+              ctx.fillText(ch, x, y);
+            }
+          }
+        }
+      }
+
+      // Боковые атмосферные эффекты в духе ghost girl (без салютов):
+      // 1) симметричные пульсирующие ASCII-волны / эквалайзер вдоль левого и правого края
+      // 2) плавные вертикальные нити дождя/слёз и медленно дрейфующие лепестки по бокам
+      const sideRain = Array.from({ length: 24 }, (_, i) => {
+        const left = i < 12;
+        return {
+          xFrac: left ? (0.025 + rand() * 0.19) : (0.785 + rand() * 0.19),
+          y: Math.random(),
+          speed: 0.055 + rand() * 0.085,
+          len: 6 + Math.floor(rand() * 8),
+          alpha: 0.16 + rand() * 0.18,
+          seed: Math.floor(rand() * 97)
+        };
+      });
+      const sidePetals = Array.from({ length: 18 }, (_, i) => {
+        const left = i < 9;
+        return {
+          xFrac: left ? (0.03 + rand() * 0.21) : (0.76 + rand() * 0.21),
+          y: Math.random(),
+          vy: 0.018 + rand() * 0.028,
+          swayAmp: 0.012 + rand() * 0.018,
+          swayFreq: 0.6 + rand() * 0.9,
+          phase: rand() * Math.PI * 2,
+          alpha: 0.28 + rand() * 0.34,
+          ch: i % 3 === 0 ? '~' : (i % 3 === 1 ? '*' : '·')
+        };
+      });
+      const RAIN_GLYPHS = '|:.·\'';
+
+      function getSideColor(scene) {
+        if (scene === 'eye' || scene === 'lips' || scene === 'heart_real' || scene === 'rose' || scene === 'ecg') return [255, 76, 112];
+        if (scene === 'eyes_tear') return [192, 206, 248];
+        if (scene === 'heart_langs') return [255, 138, 66];
+        if (scene === 'hands' || scene === 'final') return [255, 204, 152];
+        return [255, 148, 198];
+      }
+
+      function renderSideAtmosphere(time, dt, beat, scene) {
+        const [cr, cg, cb] = getSideColor(scene);
+        const isText = (scene === 'letter' || scene === 'final');
+        const master = isText ? 0.34 : 1.0;
+
+        // 1) Симметричный вертикальный ASCII-эквалайзер / волны вдоль левого и правого края
+        if (!isText) {
+          const rowsEq = Math.min(34, Math.max(16, Math.floor(H / 24)));
+          const stepY = H / rowsEq;
+          const maxCols = Math.max(5, Math.min(13, Math.floor(W * 0.095 / 9)));
+          ctx.font = `700 12px 'Courier New', monospace`;
+          ctx.textBaseline = 'middle';
+
+          for (let r = 0; r < rowsEq; r++) {
+            const y = (r + 0.5) * stepY;
+            const normY = (r / (rowsEq - 1)) * 2 - 1;
+            const env = Math.pow(Math.max(0.12, 1 - normY * normY * 0.72), 0.75);
+            const w1 = 0.5 + 0.5 * Math.sin(r * 0.48 - time * 3.1);
+            const w2 = 0.5 + 0.5 * Math.sin(r * 0.92 + time * 1.9);
+            const level = env * (0.24 + w1 * 0.34 + w2 * 0.22 + beat * 0.58);
+            const bars = Math.max(1, Math.min(maxCols, Math.round(level * maxCols)));
+
+            ctx.textAlign = 'left';
+            for (let k = 0; k < bars; k++) {
+              const f = 1 - k / Math.max(1, bars);
+              const ch = k === bars - 1 ? '*' : (k < bars * 0.45 ? '=' : (k < bars * 0.78 ? '-' : ':'));
+              const a = (0.16 + f * 0.46 + beat * 0.16) * env;
+              ctx.fillStyle = `rgba(${cr},${cg},${cb},${Math.min(0.88, a).toFixed(3)})`;
+              ctx.fillText(ch, 10 + k * 9, y);
+            }
+            ctx.textAlign = 'right';
+            for (let k = 0; k < bars; k++) {
+              const f = 1 - k / Math.max(1, bars);
+              const ch = k === bars - 1 ? '*' : (k < bars * 0.45 ? '=' : (k < bars * 0.78 ? '-' : ':'));
+              const a = (0.16 + f * 0.46 + beat * 0.16) * env;
+              ctx.fillStyle = `rgba(${cr},${cg},${cb},${Math.min(0.88, a).toFixed(3)})`;
+              ctx.fillText(ch, W - 10 - k * 9, y);
+            }
+          }
+        }
+
+        // 2) Плавные вертикальные нити дождя / слёз по бокам
+        ctx.font = `12px 'Courier New', monospace`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        for (let i = 0; i < sideRain.length; i++) {
+          const sr = sideRain[i];
+          sr.y += sr.speed * dt * (1 + beat * 0.45);
+          if (sr.y > 1.18) sr.y = -0.15;
+          const x = sr.xFrac * W;
+          for (let k = 0; k < sr.len; k++) {
+            const py = (sr.y - k * 0.022) * H;
+            if (py < -14 || py > H + 14) continue;
+            const fade = (1 - k / sr.len) * sr.alpha * master * (0.78 + beat * 0.35);
+            const gch = k === 0 ? '·' : RAIN_GLYPHS[(sr.seed + k) % RAIN_GLYPHS.length];
+            ctx.fillStyle = `rgba(${Math.min(255, cr + 25)},${Math.min(255, cg + 35)},${Math.min(255, cb + 45)},${fade.toFixed(3)})`;
+            ctx.fillText(gch, x, py);
+          }
+        }
+
+        // 3) Медленно дрейфующие светящиеся лепестки по бокам
+        ctx.font = `700 14px 'Courier New', monospace`;
+        ctx.textBaseline = 'middle';
+        for (let i = 0; i < sidePetals.length; i++) {
+          const sp = sidePetals[i];
+          sp.y += sp.vy * dt;
+          if (sp.y > 1.06) sp.y = -0.06;
+          const px = (sp.xFrac + Math.sin(time * sp.swayFreq + sp.phase) * sp.swayAmp) * W;
+          const py = sp.y * H;
+          const tw = 0.6 + 0.4 * Math.sin(time * 2.1 + sp.phase);
+          ctx.fillStyle = `rgba(${cr},${Math.min(255, cg + 30)},${Math.min(255, cb + 25)},${(sp.alpha * tw * master).toFixed(3)})`;
+          ctx.fillText(sp.ch, px, py);
+        }
+      }
+
+      // Камера + Z-buffer
+      let cFov = 400, cCx = 0, cCy = 0, cCamZ = 4.0, cosY = 1, sinY = 0, cosX = 1, sinX = 0;
+      function setCam(rotY, rotX, fov, cx, cy, camZ) {
+        cFov = fov; cCx = cx; cCy = cy; cCamZ = camZ;
+        cosY = Math.cos(rotY); sinY = Math.sin(rotY); cosX = Math.cos(rotX); sinX = Math.sin(rotX);
+      }
+      function plot3D(wx, wy, wz, r, g, b, alpha, chCode) {
+        const rx = wx * cosY - wz * sinY, rz1 = wx * sinY + wz * cosY;
+        const ry = wy * cosX - rz1 * sinX, rz = wy * sinX + rz1 * cosX;
+        const z = cCamZ - rz; if (z < 0.35) return;
+        const sc = cFov / z;
+        const col = Math.floor((cCx + rx * sc) / cellW), row = Math.floor((cCy - ry * sc) / cellH);
+        if (col < 0 || col >= cols || row < 0 || row >= rows) return;
+        const idx = row * cols + col;
+        if (rz > zBuf[idx]) { zBuf[idx] = rz; rBuf[idx] = r; gBuf[idx] = g; bBuf[idx] = b; aBuf[idx] = alpha; chBuf[idx] = chCode; }
+      }
+      function plot2D(col, row, r, g, b, alpha, chCode) {
+        if (col < 0 || col >= cols || row < 0 || row >= rows) return;
+        const idx = row * cols + col;
+        zBuf[idx] = 100; rBuf[idx] = r; gBuf[idx] = g; bBuf[idx] = b; aBuf[idx] = alpha; chBuf[idx] = chCode;
+      }
+
+      // =========================================================================
+      //  1) ЛИЛИЯ (ASCII 3D, top-down, быстрое вращение)
+      // =========================================================================
+      const lilyPts = [];
+      for (let i = 0; i < 6; i++) {
+        const isOuter = i % 2 === 0, azim = (i / 6) * Math.PI * 2;
+        const len = isOuter ? 1.98 : 1.76, maxW = isOuter ? 0.54 : 0.46, tilt = isOuter ? 1.24 : 1.06;
+        for (let iu = 0; iu <= 28; iu++) {
+          const u = iu / 28, env = Math.sin(Math.pow(u, 0.56) * Math.PI) * (1 - Math.pow(u, 3.2) * 0.68), arch = Math.pow(u, 1.6) * 0.56;
+          for (let iv = 0; iv <= 12; iv++) {
+            const v = (iv / 12) * 2 - 1, cup = (1 - v * v) * 0.14 * env, edgeWave = Math.sin(u * 11.0 + i) * 0.035 * Math.abs(v);
+            lilyPts.push({ azim, u, v, radial: u * len, width: v * env * maxW, height: cup - arch + edgeWave, tilt, isRim: Math.abs(v) > 0.80 || u > 0.84, isVein: Math.abs(v) < 0.10, speckle: (u > 0.12 && u < 0.46 && Math.abs(v) < 0.56 && rand() > 0.84), swirl: (rand() - 0.5) * 1.5, lift: 0.7 + rand() * 0.9 });
+          }
+        }
+      }
+      const lilyStamens = [];
+      for (let i = 0; i < 6; i++) { const azim = (i / 6) * Math.PI * 2 + 0.52; for (let s = 0; s <= 18; s++) lilyStamens.push({ azim, u: s / 18, isAnther: s >= 15 }); }
+
+      function renderLily(localT, beat, time) {
+        const enter = easeOutCubic(clamp01(localT / 1.8));
+        const exit = localT > 3.9 ? clamp01((localT - 3.9) / 1.1) : 0;
+        const lx = -0.32, ly = 0.76, lz = 0.56;
+        for (let i = 0; i < lilyPts.length; i++) {
+          const p = lilyPts[i];
+          const openTilt = 0.36 + (p.tilt - 0.36) * enter + Math.sin(time * 2.8 + p.azim) * 0.045;
+          const st = Math.sin(openTilt), ct = Math.cos(openTilt), ca = Math.cos(p.azim), sa = Math.sin(p.azim);
+          let wx = (p.width * ca + (p.radial * st + p.height * ct) * sa) * (0.28 + 0.75 * enter + beat * 0.05);
+          let wy = (p.radial * ct - p.height * st - 0.12) * (0.28 + 0.75 * enter + beat * 0.05);
+          let wz = (-p.width * sa + (p.radial * st + p.height * ct) * ca) * (0.28 + 0.75 * enter + beat * 0.05);
+          let alpha = easeOutCubic(clamp01(localT / 0.8));
+          if (exit > 0) { const ee = exit * exit; wx += Math.cos(p.azim + ee * 2.8 * p.swirl) * ee * 1.6; wy += ee * 2.4 * p.lift; wz += Math.sin(p.azim + ee * 2.8 * p.swirl) * ee * 1.6; alpha *= Math.max(0, 1 - exit * 1.08); }
+          if (alpha <= 0.02) continue;
+          const nx = sa * st, ny = ct + 0.22, nz = ca * st;
+          const rnx = nx * cosY - nz * sinY, rnz1 = nx * sinY + nz * cosY, rny = ny * cosX - rnz1 * sinX, rnz = ny * sinX + rnz1 * cosX;
+          const light = clamp01(0.32 + Math.max(0, rnx * lx + rny * ly + rnz * lz) * 0.56 + (p.isRim ? 0.28 : 0) + (p.isVein ? 0.16 : 0) + beat * 0.12);
+          let r, g, b, ch;
+          if (p.speckle) { r = 128; g = 18; b = 52; ch = 46; }
+          else if (p.isVein && p.u > 0.18) { r = 255; g = 240; b = 246; ch = 43; }
+          else if (p.u < 0.34) { const t = p.u / 0.34; r = Math.floor(110 + t * 125); g = Math.floor(14 + t * 112); b = Math.floor(48 + t * 130); ch = SHADE.charCodeAt(Math.min(8, Math.floor(light * 8))); }
+          else { const t = (p.u - 0.34) / 0.66; r = Math.min(255, Math.floor(220 + t * 35)); g = Math.min(255, Math.floor(155 + t * 96)); b = Math.min(255, Math.floor(195 + t * 58)); ch = SHADE.charCodeAt(Math.min(8, Math.floor(light * 8))); }
+          plot3D(wx, wy, wz, r, g, b, alpha * (0.68 + light * 0.32), ch);
+        }
+        for (let i = 0; i < lilyStamens.length; i++) {
+          const s = lilyStamens[i], ca = Math.cos(s.azim), sa = Math.sin(s.azim), rad = s.u * 0.56 * enter;
+          const a = enter * Math.max(0, 1 - exit * 1.1);
+          if (s.isAnther) { plot3D(rad * sa, s.u * 0.88 * enter + exit * exit * 2.2, rad * ca, 255, 198, 62, a, 64); }
+          else plot3D(rad * sa, s.u * 0.88 * enter + exit * exit * 2.2, rad * ca, 245, 228, 212, a * 0.88, 124);
+        }
+      }
+
+      // =========================================================================
+      //  2) УНИВЕРСАЛЬНЫЙ ASCII-ГЛАЗ (перелив радужки, моргание, слёза)
+      // =========================================================================
+      function drawAsciiEye(cx, cy, eyeW, gx, gy, dilate, lidOpen, alphaAll, mode, time, beat) {
+        const eyeH = eyeW * 0.46, irisR = eyeH * 0.84, pupilR = irisR * dilate;
+        const irisCx = cx + gx * eyeW * 0.46, irisCy = cy + gy * eyeH * 0.30;
+        const cMin = Math.max(0, Math.floor((cx - eyeW * 1.18) / cellW));
+        const cMax = Math.min(cols - 1, Math.ceil((cx + eyeW * 1.18) / cellW));
+        const rMin = Math.max(0, Math.floor((cy - eyeH * 1.55) / cellH));
+        const rMax = Math.min(rows - 1, Math.ceil((cy + eyeH * 1.55) / cellH));
+
+        for (let row = rMin; row <= rMax; row++) {
+          const y = row * cellH + cellH * 0.5;
+          for (let col = cMin; col <= cMax; col++) {
+            const x = col * cellW + cellW * 0.5, nx = (x - cx) / eyeW, ny = (y - cy) / eyeH, ax = Math.abs(nx);
+            if (ax > 1.16) continue;
+            const lidCurve = Math.max(0, 1 - nx * nx);
+            const upperLidY = -lidCurve * 0.96 * lidOpen;
+            const lowerLidY = lidCurve * 0.92 * (0.45 + 0.55 * lidOpen);
+            const distUp = Math.abs(ny - upperLidY), distLow = Math.abs(ny - lowerLidY);
+            if (ax <= 1.04 && (distUp < 0.088 || distLow < 0.072)) {
+              if (mode === 'moon') plot2D(col, row, 226, 204, 224, alphaAll * 0.95, distUp < 0.088 ? 61 : 45);
+              else plot2D(col, row, 255, 112, 120, alphaAll * 0.96, distUp < 0.088 ? 61 : 45);
+              continue;
+            }
+            if (ny < upperLidY && ny > upperLidY - 0.50 && ax < 0.98) {
+              if (Math.sin(nx * 28 + Math.abs(ny - upperLidY) * 7.5) > 0.72) {
+                if (mode === 'moon') plot2D(col, row, 205, 182, 210, alphaAll * (0.85 - (upperLidY - ny)), 47);
+                else plot2D(col, row, 235, 92, 108, alphaAll * (0.85 - (upperLidY - ny)), 47);
+              }
+              continue;
+            }
+            if (ny > lowerLidY && ny < lowerLidY + 0.34 && ax < 0.9) {
+              if (Math.sin(nx * 26 - (ny - lowerLidY) * 7.0) > 0.78) {
+                if (mode === 'moon') plot2D(col, row, 185, 165, 195, alphaAll * 0.6, 92);
+                else plot2D(col, row, 210, 72, 90, alphaAll * 0.6, 92);
+              }
+              continue;
+            }
+            if (ny <= upperLidY || ny >= lowerLidY || ax >= 1.0) continue;
+
+            const dx = x - irisCx, dy = y - irisCy, dist = Math.hypot(dx, dy);
+            if (dist <= irisR) {
+              const wx = (dx + irisR * 0.32) / (irisR * 0.36), wy = (dy + irisR * 0.36) / (irisR * 0.34 * lidOpen);
+              if (Math.abs(wx) < 0.92 && Math.abs(wy) < 0.92 && Math.abs(wx) > 0.09 && Math.abs(wy) > 0.09) { plot2D(col, row, 255, 248, 236, alphaAll, 35); continue; }
+              if (dist < pupilR) { if (dist > pupilR * 0.91) plot2D(col, row, mode === 'moon' ? 120 : 125, mode === 'moon' ? 92 : 14, mode === 'moon' ? 132 : 24, alphaAll * 0.65, 58); continue; }
+              const angle = Math.atan2(dy, dx), f = (dist - pupilR) / Math.max(1, irisR - pupilR);
+              const fiber = 0.5 + 0.5 * Math.sin(angle * 36 + Math.sin(f * 6.5) * 1.4);
+              const limbal = f > 0.84 ? (1 - f) * 5.2 : 1.0;
+              const lashShadow = clamp01((ny - upperLidY) / 0.36);
+              const lum = clamp01((0.36 + fiber * 0.58 + beat * 0.14) * limbal * (0.48 + 0.52 * lashShadow));
+
+              if (mode === 'moon') {
+                // Холодный серебристо-розовый лунный оттенок
+                plot2D(col, row, Math.floor(170 + lum * 82), Math.floor(148 + lum * 76), Math.floor(188 + lum * 66), alphaAll * (0.72 + lum * 0.28), SHADE.charCodeAt(Math.min(8, Math.floor(lum * 8))));
+              } else {
+                // Постоянный мягкий перелив: алый → рубиново-розовый → янтарно-оранжевый → кармин
+                const shimmer = 0.5 + 0.5 * Math.sin(time * 2.6 + angle * 1.5 - f * 3.0);
+                const r = Math.min(255, Math.floor(185 + lum * 70));
+                const g = Math.min(255, Math.floor(24 + shimmer * 96 * lum + (1 - f) * 28));
+                const b = Math.min(255, Math.floor(24 + (1 - shimmer) * 78 * lum));
+                plot2D(col, row, r, g, b, alphaAll * (0.72 + lum * 0.28), SHADE.charCodeAt(Math.min(8, Math.floor(lum * 8))));
+              }
+            } else {
+              const corner = Math.max(0, (ax - 0.32) / 0.68);
+              const isVein = corner > 0.18 && Math.sin(ny * 24 + Math.sin(nx * 14) * 1.8) * Math.sin(nx * 18) > 0.62;
+              const sh = 0.36 + (1 - corner * 0.55) * 0.42;
+              if (isVein) plot2D(col, row, 215, 52, 68, alphaAll * 0.85, 126);
+              else plot2D(col, row, Math.floor(232 * sh), Math.floor((mode === 'moon' ? 210 : 196) * sh), Math.floor((mode === 'moon' ? 226 : 168) * sh), alphaAll * 0.58, SHADE.charCodeAt(Math.min(6, Math.floor(sh * 6))));
+            }
+          }
+        }
+      }
+
+      function renderCrimsonEye(localT, time, beat) {
+        const enter = easeOutCubic(clamp01(localT / 0.7)), exit = localT > 5.2 ? clamp01((localT - 5.2) / 0.8) : 0;
+        const alphaAll = enter * (1 - exit); if (alphaAll <= 0.02) return;
+        // 3 частых натуральных моргания за 6 секунд
+        const blink = clamp01(Math.max(
+          Math.exp(-Math.pow((localT - 1.55) / 0.12, 2)),
+          Math.exp(-Math.pow((localT - 3.35) / 0.11, 2)),
+          Math.exp(-Math.pow((localT - 4.95) / 0.12, 2))
+        ));
+        let gx = 0, gy = 0;
+        if (localT < 2.0) { gx = -0.34 * Math.sin(easeInOutCubic(localT / 2.0) * Math.PI * 0.85); }
+        else if (localT < 3.8) { const p = easeInOutCubic((localT - 2.0) / 1.8); gx = -0.16 + p * 0.50; }
+        else { const p = easeInOutCubic(clamp01((localT - 3.8) / 1.2)); gx = 0.34 * (1 - p); }
+        // Очень большой расширенный чёрный зрачок СРАЗУ с первого кадра (0.70–0.76) + лёгкое дыхание в такт биту
+        const dilate = Math.min(0.77, Math.max(0.70, 0.725 + Math.sin(time * 2.8) * 0.015 + beat * 0.032));
+        drawAsciiEye(W * 0.5, H * 0.48, Math.min(W, H) * 0.44, gx, gy, dilate, Math.max(0.03, 1 - blink * 0.98), alphaAll, 'crimson', time, beat);
+      }
+
+      // Одна слеза (разный размер size: 0=мелкая, 1=средняя, 2=крупная) + микро-брызги при срыве с века + длинный влажный след
+      function drawTear(x, lidY, prog, alphaAll, fallLen, size) {
+        if (prog <= 0 || prog >= 1) return;
+        const col = Math.floor(x / cellW);
+        const r0 = Math.floor(lidY / cellH);
+        if (prog < 0.16) {
+          const s = prog / 0.16;
+          plot2D(col, r0, 232, 244, 255, alphaAll * (0.45 + s * 0.55), s > 0.55 ? 79 : 111);
+          if (s > 0.45) plot2D(col, r0 + 1, 200, 228, 255, alphaAll * (s - 0.45) * 1.6, 46);
+          return;
+        }
+        const f = (prog - 0.16) / 0.84;
+        // Микро-брызги в момент срыва капли с нижнего века
+        if (f < 0.18) {
+          const sp = f / 0.18;
+          const spA = alphaAll * (1 - sp) * 0.85;
+          const spread = Math.max(1, Math.round(sp * 2.4));
+          plot2D(col - spread, r0 + 1, 210, 236, 255, spA, 44);
+          plot2D(col + spread, r0 + 1, 210, 236, 255, spA, 39);
+          if (size >= 1) plot2D(col, r0 + 2, 225, 242, 255, spA * 0.8, 183);
+        }
+
+        const dropY = lidY + (f * f * 0.62 + f * 0.38) * fallLen;
+        const rD = Math.floor(dropY / cellH);
+        const trailFade = 1 - Math.max(0, f - 0.68) / 0.32 * 0.65;
+        for (let r = r0; r < rD; r++) {
+          const k = (r - r0) / Math.max(1, rD - r0);
+          const ch = k > 0.78 ? 124 : (k > 0.42 ? 58 : 46); // | → : → .
+          plot2D(col + Math.round(Math.sin(r * 0.65 + size) * 0.35), r, 178, 214, 255, alphaAll * (0.20 + k * 0.60) * trailFade, ch);
+        }
+
+        const dropA = alphaAll * (1 - Math.max(0, f - 0.84) / 0.16);
+        if (size === 0) {
+          plot2D(col, rD - 1, 215, 236, 255, dropA * 0.8, 58);
+          plot2D(col, rD, 255, 255, 255, dropA, 111); // o
+        } else if (size === 1) {
+          plot2D(col, rD - 1, 225, 242, 255, dropA * 0.9, 94);
+          plot2D(col, rD, 255, 255, 255, dropA, 79); // O
+        } else {
+          plot2D(col, rD - 1, 230, 244, 255, dropA * 0.92, 94);
+          plot2D(col, rD, 255, 255, 255, dropA, 79);
+          plot2D(col - 1, rD, 195, 225, 255, dropA * 0.78, 40);
+          plot2D(col + 1, rD, 195, 225, 255, dropA * 0.78, 41);
+          plot2D(col, rD + 1, 200, 230, 255, dropA * 0.65, 118);
+        }
+      }
+
+      // Обильные потоки слёз с ОБОИХ глаз одновременно: по 9 капель на глаз, разные размеры и скорости до самого низа экрана
+      const TEARS = [
+        // [сторона (-1 левый / +1 правый), смещение по глазу, старт (с), длительность (с), размер 0..2]
+        [-1,  0.34, 0.18, 1.85, 2], [ 1, -0.32, 0.28, 1.90, 2],
+        [-1, -0.18, 0.65, 1.55, 1], [ 1,  0.22, 0.78, 1.60, 1],
+        [-1,  0.08, 1.15, 1.45, 0], [ 1, -0.06, 1.25, 1.50, 0],
+        [-1,  0.46, 1.62, 1.75, 2], [ 1, -0.44, 1.74, 1.80, 2],
+        [-1, -0.36, 2.15, 1.50, 1], [ 1,  0.38, 2.28, 1.55, 1],
+        [-1,  0.18, 2.68, 1.65, 2], [ 1, -0.20, 2.80, 1.70, 2],
+        [-1, -0.04, 3.15, 1.35, 0], [ 1,  0.08, 3.28, 1.40, 0],
+        [-1,  0.32, 3.62, 1.60, 2], [ 1, -0.34, 3.74, 1.65, 2],
+        [-1, -0.24, 4.18, 1.40, 1], [ 1,  0.26, 4.28, 1.45, 1]
+      ];
+
+      function renderTwoEyesWithTear(localT, time, beat) {
+        const enter = easeOutCubic(clamp01(localT / 0.7)), exit = localT > 5.3 ? clamp01((localT - 5.3) / 0.7) : 0;
+        const alphaAll = enter * (1 - exit); if (alphaAll <= 0.02) return;
+        const blink = clamp01(Math.max(Math.exp(-Math.pow((localT - 1.4) / 0.13, 2)), Math.exp(-Math.pow((localT - 4.2) / 0.13, 2))));
+        const lidOpen = Math.max(0.03, 1 - blink * 0.98);
+        const gx = Math.sin(localT * 1.1) * 0.16;
+        const eyeW = Math.min(W, H) * 0.23;
+        const eyeH = eyeW * 0.46;
+        const spread = Math.min(W * 0.23, eyeW * 1.38);
+        const cy = H * 0.40;
+        drawAsciiEye(W * 0.5 - spread, cy, eyeW, gx, 0.04, 0.62, lidOpen, alphaAll, 'moon', time, beat);
+        drawAsciiEye(W * 0.5 + spread, cy, eyeW, gx, 0.04, 0.62, lidOpen, alphaAll, 'moon', time, beat);
+
+        // Переливающаяся мокрая кромка вдоль обоих нижних век
+        for (let side = -1; side <= 1; side += 2) {
+          const ecx = W * 0.5 + side * spread;
+          for (let nx = -0.88; nx <= 0.88; nx += 0.035) {
+            const shimmer = 0.5 + 0.5 * Math.sin(time * 7.5 + nx * 12 + side * 2.1);
+            if (shimmer < 0.35) continue;
+            const lc = Math.max(0, 1 - nx * nx);
+            const ly = cy + lc * 0.92 * (0.45 + 0.55 * lidOpen) * eyeH + cellH * 0.35;
+            const ch = shimmer > 0.78 ? 126 : (shimmer > 0.55 ? 46 : 183);
+            plot2D(Math.floor((ecx + nx * eyeW) / cellW), Math.floor(ly / cellH), 215, 238, 255, alphaAll * (0.45 + shimmer * 0.45), ch);
+          }
+        }
+
+        // Поток слёз до самого низа экрана
+        const fallLen = H - cy + 16;
+        for (let i = 0; i < TEARS.length; i++) {
+          const [side, xo, start, dur, sz] = TEARS[i];
+          const ecx = W * 0.5 + side * spread;
+          const lc = Math.max(0, 1 - xo * xo);
+          const lidY = cy + lc * 0.92 * (0.45 + 0.55 * lidOpen) * eyeH + cellH * 0.7;
+          drawTear(ecx + xo * eyeW, lidY, (localT - start) / dur, alphaAll, fallLen, sz);
+        }
+      }
+
+      // =========================================================================
+      //  3) ГУБЫ (ASCII: плавный поцелуй «колечко» + вылетающее сердечко/искра)
+      // =========================================================================
+      const LIP_RAMP = '.,:;-=+*';
+      function hash2(a, b) { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); }
+
+      function renderLipsASCII(localT, beat) {
+        const enter = easeOutCubic(clamp01(localT / 0.55));
+        const exit = localT > 4.2 ? clamp01((localT - 4.2) / 0.8) : 0;
+        const alphaAll = enter * (1 - exit * 0.88); if (alphaAll <= 0.02) return;
+
+        // Плавная кривая поцелуя («колечко»): сжимаются 0.8→2.4с, держат поцелуй 2.4→3.3с, мягко отпускают 3.3→4.3с
+        let kiss = 0;
+        if (localT < 0.7) {
+          kiss = 0;
+        } else if (localT < 2.35) {
+          kiss = easeInOutCubic((localT - 0.7) / 1.65);
+        } else if (localT < 3.25) {
+          kiss = 1 - Math.sin(((localT - 2.35) / 0.9) * Math.PI) * 0.04;
+        } else {
+          kiss = 1 - easeInOutCubic(clamp01((localT - 3.25) / 1.05)) * 0.65;
+        }
+
+        const minDim = Math.min(W, H);
+        const baseLipW = Math.min(W * 0.42, minDim * 0.44);
+        // При поцелуе губы плавно сжимаются к центру и становятся выше/объёмнее
+        const lipW = baseLipW * (1 - kiss * 0.42);
+        const cx = W * 0.5, cy = H * 0.49;
+        const hUp = (0.19 + kiss * 0.14) * (baseLipW / lipW);
+        const hLow = (0.25 + kiss * 0.16) * (baseLipW / lipW);
+        // Аккуратное маленькое овальное «колечко» в центре при поцелуе
+        const ringOpen = 0.012 + kiss * 0.095 + beat * 0.010;
+
+        const cMin = Math.max(0, Math.floor((cx - lipW * 1.12) / cellW)), cMax = Math.min(cols - 1, Math.ceil((cx + lipW * 1.12) / cellW));
+        const rMin = Math.max(0, Math.floor((cy - lipW * (hUp + 0.16)) / cellH)), rMax = Math.min(rows - 1, Math.ceil((cy + lipW * (hLow + 0.16)) / cellH));
+
+        for (let row = rMin; row <= rMax; row++) {
+          const y = row * cellH + cellH * 0.5;
+          for (let col = cMin; col <= cMax; col++) {
+            const x = col * cellW + cellW * 0.5;
+            const nx = (x - cx) / lipW, ny = (y - cy) / lipW, ax = Math.abs(nx);
+            if (ax > 1.06) continue;
+            const xx = Math.min(1, ax);
+            const env = Math.pow(Math.max(0, 1 - xx * xx), 0.52 - kiss * 0.08);
+            const seam = (0.012 * (1 - xx * xx) - 0.026 * xx * xx * xx) * (1 - kiss * 0.7);
+            const bow = Math.exp(-Math.pow((xx - (0.21 - kiss * 0.04)) / 0.15, 2)) - 0.55 * Math.exp(-Math.pow(xx / 0.075, 2));
+            const upTop = seam - hUp * env * (0.78 + 0.24 * bow);
+            // При поцелуе отверстие собирается в маленький ровный овал в центре (xx < 0.42)
+            const ringMask = kiss > 0.05 ? Math.pow(Math.max(0, 1 - Math.pow(xx / (0.95 - kiss * 0.54), 2)), 0.65) : env;
+            const part = ringOpen * ringMask;
+            const upBot = seam - part;
+            const lowTop = seam + part;
+            const lowBot = seam + hLow * Math.pow(Math.max(0, 1 - xx * xx), 0.68 - kiss * 0.12);
+
+            let dRow = 0, dCol = 0, aMul = 1;
+            if (exit > 0) {
+              const h = hash2(col, row);
+              if (h < exit * 1.1) {
+                dRow = Math.floor((h - 0.5) * 24 * exit + exit * exit * 10);
+                dCol = Math.floor((hash2(row, col) - 0.5) * 18 * exit);
+                aMul = 1 - exit;
+              }
+            }
+
+            // Уголки рта (мягко поджимаются при поцелуе)
+            if (ax > 0.92 && Math.abs(ny - seam) < 0.032) {
+              plot2D(col + dCol, row + dRow, 210, 66, 98, alphaAll * 0.85 * aMul, nx < 0 ? 40 : 41);
+              continue;
+            }
+            if (ax > 1.0) continue;
+
+            // Маленькое овальное «колечко» поцелуя / линия смыкания
+            if (ny > upBot - 0.010 && ny < lowTop + 0.010) {
+              const inRingCenter = kiss > 0.35 && ny > upBot + 0.014 && ny < lowTop - 0.014 && xx < 0.36;
+              if (!inRingCenter) {
+                plot2D(col + dCol, row + dRow, 138, 18, 46, alphaAll * 0.92 * aMul, kiss > 0.45 && xx < 0.38 ? 58 : 45);
+              }
+              continue;
+            }
+
+            // Радиальные лёгкие складочки-лучики на собранных в поцелуй губах
+            const pucker = kiss * Math.sin(nx * 36) * 0.055;
+
+            if (ny >= upTop && ny < upBot) {
+              const f = (ny - upTop) / Math.max(0.01, upBot - upTop);
+              const rimTop = f < 0.16;
+              const lum = clamp01(0.32 + Math.sin(f * Math.PI) * 0.34 + (rimTop ? 0.28 : 0) + kiss * 0.08 + pucker + beat * 0.10);
+              plot2D(col + dCol, row + dRow,
+                Math.floor(176 + lum * 79), Math.floor(30 + lum * 84), Math.floor(56 + lum * 82),
+                alphaAll * (0.72 + lum * 0.28) * aMul,
+                rimTop ? 61 : LIP_RAMP.charCodeAt(Math.min(7, Math.floor(lum * 7.99))));
+              continue;
+            }
+
+            if (ny > lowTop && ny <= lowBot) {
+              const f = (ny - lowTop) / Math.max(0.01, lowBot - lowTop);
+              const rimBot = f > 0.88;
+              const gloss = Math.exp(-Math.pow((f - 0.35) / 0.16, 2) - Math.pow(nx / (0.30 + kiss * 0.08), 2));
+              const lum = clamp01(0.35 + Math.sin(f * Math.PI) * 0.38 + gloss * 0.42 + kiss * 0.08 + pucker + beat * 0.10 - (rimBot ? 0.12 : 0));
+              const ch = gloss > 0.78 ? 42 : (gloss > 0.52 ? 43 : (rimBot ? 45 : LIP_RAMP.charCodeAt(Math.min(7, Math.floor(lum * 7.99)))));
+              plot2D(col + dCol, row + dRow,
+                Math.min(255, Math.floor(190 + lum * 65)),
+                Math.min(255, Math.floor(36 + lum * 96 + gloss * 108)),
+                Math.min(255, Math.floor(66 + lum * 92 + gloss * 92)),
+                alphaAll * (0.74 + lum * 0.26) * aMul, ch);
+            }
+          }
+        }
+
+        // В момент поцелуя из центра «колечка» вылетает маленькое мерцающее сердечко + искры и мягко тает
+        const hProg = (localT - 2.35) / 1.85;
+        if (hProg > 0 && hProg < 1) {
+          const hp = easeOutCubic(hProg);
+          const fade = Math.sin(Math.min(1, hProg / 0.22) * Math.PI * 0.5) * (1 - easeInOutCubic(clamp01((hProg - 0.45) / 0.55)));
+          const hxC = cx + Math.sin(hProg * 4.5) * minDim * 0.035 + hp * minDim * 0.04;
+          const hyC = cy - hp * minDim * 0.26;
+          const hScale = (0.45 + hp * 0.65) * (minDim < 520 ? 11 : 15);
+          for (let i = 0; i < 26; i++) {
+            const th = (i / 26) * Math.PI * 2;
+            const [hx, hy] = heartXY(th);
+            const colH = Math.floor((hxC + hx * hScale) / cellW);
+            const rowH = Math.floor((hyC - hy * hScale) / cellH);
+            plot2D(colH, rowH, 255, 195 + (i % 45), 215, fade * alphaAll, i % 3 === 0 ? 42 : 43);
+          }
+          // Мягкие искры вокруг вылетевшего сердечка
+          for (let s = 0; s < 10; s++) {
+            const ang = (s / 10) * Math.PI * 2 + localT * 2.2;
+            const rad = hScale * (1.25 + hp * 0.9);
+            plot2D(
+              Math.floor((hxC + Math.cos(ang) * rad) / cellW),
+              Math.floor((hyC + Math.sin(ang) * rad) / cellH),
+              255, 224, 175, fade * 0.85 * alphaAll, s % 2 === 0 ? 42 : 183
+            );
+          }
+        }
+      }
+
+      // =========================================================================
+      //  4) ПИОН, РОЗА, АНАТОМИЧЕСКОЕ СЕРДЦЕ, ДИАГОНАЛЬНЫЕ РУКИ
+      // =========================================================================
+      function buildFlowerASCII(rings) {
+        const pts = [];
+        rings.forEach((rg, ri) => {
+          for (let pi = 0; pi < rg.count; pi++) {
+            const azim = rg.spiral ? (rg.idxOffset + pi) * 2.3999632 : (pi / rg.count) * Math.PI * 2 + ri * 0.45 + (rand() - 0.5) * 0.1;
+            const len = rg.len * (0.94 + rand() * 0.12), width = rg.width * (0.95 + rand() * 0.1), ruffle = rand() * Math.PI * 2;
+            for (let iu = 0; iu <= 18; iu++) {
+              const u = iu / 18, env = Math.sin(Math.pow(u, rg.pow || 0.72) * Math.PI);
+              for (let iv = 0; iv <= 12; iv++) {
+                const v = (iv / 12) * 2 - 1, wave = rg.wave ? Math.sin(v * 3.4 + ruffle) * 0.06 * u : 0;
+                pts.push({ ri, azim, u, v, radial: u * len, width: v * env * width * 0.55, cup: (1 - v * v) * rg.cup * env - Math.pow(u, 1.85) * rg.curl * 0.34 + wave, baseTilt: rg.baseTilt, openTilt: rg.openTilt, yOff: rg.yOff, delay: rg.delay, isRim: Math.abs(v) > 0.76 || u > 0.86, swirl: 0.7 + rand() * 0.9, fallSpeed: 0.65 + rand() * 0.85, fallDrift: (rand() - 0.5) * 1.4 });
+              }
+            }
+          }
+        });
+        return pts;
+      }
+
+      const peonyPts = buildFlowerASCII([
+        { count: 6, baseTilt: 0.24, openTilt: 0.64, len: 0.80, width: 0.72, curl: 0.42, cup: 0.20, yOff: 0.12, delay: 0.22, wave: true },
+        { count: 8, baseTilt: 0.34, openTilt: 0.90, len: 1.08, width: 0.88, curl: 0.50, cup: 0.19, yOff: 0.06, delay: 0.14, wave: true },
+        { count: 10, baseTilt: 0.42, openTilt: 1.14, len: 1.36, width: 1.02, curl: 0.56, cup: 0.18, yOff: 0.00, delay: 0.08, wave: true },
+        { count: 12, baseTilt: 0.52, openTilt: 1.34, len: 1.62, width: 1.14, curl: 0.58, cup: 0.16, yOff: -0.06, delay: 0.03, wave: true },
+        { count: 14, baseTilt: 0.60, openTilt: 1.48, len: 1.84, width: 1.22, curl: 0.54, cup: 0.14, yOff: -0.12, delay: 0.00, wave: true }
+      ]);
+      const rosePts = buildFlowerASCII([
+        { count: 4, idxOffset: 0, spiral: true, baseTilt: 0.10, openTilt: 0.24, len: 0.60, width: 0.58, curl: 0.72, cup: 0.32, pow: 0.60, yOff: 0.26, delay: 0.26 },
+        { count: 5, idxOffset: 4, spiral: true, baseTilt: 0.16, openTilt: 0.44, len: 0.84, width: 0.74, curl: 0.78, cup: 0.28, pow: 0.64, yOff: 0.18, delay: 0.20 },
+        { count: 7, idxOffset: 9, spiral: true, baseTilt: 0.24, openTilt: 0.68, len: 1.10, width: 0.90, curl: 0.84, cup: 0.25, pow: 0.68, yOff: 0.08, delay: 0.14 },
+        { count: 9, idxOffset: 16, spiral: true, baseTilt: 0.32, openTilt: 0.94, len: 1.36, width: 1.04, curl: 0.90, cup: 0.21, pow: 0.71, yOff: -0.02, delay: 0.08 },
+        { count: 11, idxOffset: 25, spiral: true, baseTilt: 0.40, openTilt: 1.18, len: 1.62, width: 1.16, curl: 0.94, cup: 0.18, pow: 0.74, yOff: -0.11, delay: 0.03 },
+        { count: 13, idxOffset: 36, spiral: true, baseTilt: 0.48, openTilt: 1.36, len: 1.84, width: 1.22, curl: 0.96, cup: 0.14, pow: 0.76, yOff: -0.19, delay: 0.00 }
+      ]);
+      const peonyCore = Array.from({ length: 180 }, (_, i) => { const f = i / 180, r = Math.sqrt(f) * 0.42, a = i * 2.3999632; return { x: Math.cos(a) * r, y: (1 - f) * 0.25 - 0.04, z: Math.sin(a) * r, off: rand() * 6.28 }; });
+
+      function renderFlowerASCII(pts, isRose, bloom, exitP, time, beat) {
+        const lx = -0.36, ly = 0.70, lz = 0.62;
+        if (!isRose && exitP < 0.75) {
+          const cs = 0.72 + bloom * 0.35 + beat * 0.08;
+          for (let i = 0; i < peonyCore.length; i++) { const c = peonyCore[i], tw = 0.7 + 0.3 * Math.sin(time * 4.5 + c.off); plot3D(c.x * cs, c.y * cs + exitP * exitP * 2.4, c.z * cs, 255, Math.floor(175 + tw * 75), Math.floor(68 + tw * 100), Math.max(0, 1 - exitP * 1.4), 42); }
+        }
+        for (let i = 0; i < pts.length; i++) {
+          const p = pts[i], lb = easeOutCubic(clamp01((bloom - p.delay) / (1 - p.delay)));
+          const tilt = p.baseTilt + (p.openTilt - p.baseTilt) * lb + (isRose ? 0 : Math.sin(time * 2.8 + p.azim * 2 + p.ri * 0.8) * 0.06);
+          const st = Math.sin(tilt), ct = Math.cos(tilt), ca = Math.cos(p.azim), sa = Math.sin(p.azim);
+          const bs = 0.35 + 0.70 * easeOutCubic(clamp01(bloom * 1.15)) + beat * 0.05;
+          let wx = (p.width * ca + (p.radial * st + p.cup * ct) * sa) * bs, wy = (p.radial * ct - p.cup * st + p.yOff) * bs, wz = (-p.width * sa + (p.radial * st + p.cup * ct) * ca) * bs;
+          let alpha = 1;
+          if (exitP > 0) {
+            if (!isRose) { const ep = clamp01((exitP - (4 - p.ri) * 0.06) / 0.72), ee = ep * ep; wx += Math.cos(p.azim + ee * 2.8 * p.swirl) * ee * 1.4; wy += ee * 3.2 * p.swirl; wz += Math.sin(p.azim + ee * 2.8 * p.swirl) * ee * 1.4; alpha = Math.max(0, 1 - ep * 1.15); }
+            else { const ep = clamp01((exitP - (5 - p.ri) * 0.07) / 0.78), ee = ep * ep; wy -= ee * 2.8 * p.fallSpeed; wx += Math.sin(ep * 4 + p.azim) * 0.25 + ep * p.fallDrift * 0.6; alpha = Math.max(0, 1 - ep * 1.08); }
+          }
+          if (alpha <= 0.02) continue;
+          const nx = sa * st + p.v * 0.42 * ca, ny = ct + p.u * 0.32, nz = ca * st - p.v * 0.42 * sa, nl = Math.hypot(nx, ny, nz) || 1;
+          const wnx = nx / nl, wny = ny / nl, wnz = nz / nl;
+          const rnx = wnx * cosY - wnz * sinY, rnz1 = wnx * sinY + wnz * cosY, rny = wny * cosX - rnz1 * sinX, rnz = wny * sinX + rnz1 * cosX;
+          const light = clamp01(0.24 + Math.max(0, rnx * lx + rny * ly + rnz * lz) * 0.62 + Math.pow(1 - Math.abs(rnz), 1.9) * 0.34 + (p.isRim ? 0.24 : 0) + beat * 0.14);
+          let r, g, b;
+          if (isRose) { if (light > 0.68) { const tt = (light - 0.68) / 0.32; r = 255; g = Math.floor(72 + tt * 120); b = Math.floor(94 + tt * 112); } else { const tt = light / 0.68; r = Math.floor(110 + tt * 145); g = Math.floor(8 + tt * 62); b = Math.floor(24 + tt * 68); } }
+          else { if (light > 0.66) { const tt = (light - 0.66) / 0.34; r = 255; g = Math.floor(188 + tt * 67); b = Math.floor(220 + tt * 35); } else { const tt = light / 0.66; r = Math.floor(142 + tt * 113); g = Math.floor(42 + tt * 144); b = Math.floor(98 + tt * 120); } }
+          plot3D(wx, wy, wz, r, g, b, alpha * (0.64 + light * 0.36), SHADE.charCodeAt(Math.min(8, Math.floor(light * 8))));
+        }
+      }
+
+      const anatHeartPts = [];
+      function addEllipsoid(cx, cy, cz, rx, ry, rz, tiltZ, count, type) {
+        const ct = Math.cos(tiltZ), st = Math.sin(tiltZ);
+        for (let i = 0; i < count; i++) {
+          const u = rand() * 2 - 1, th = rand() * Math.PI * 2, s = Math.sqrt(1 - u * u);
+          let lx = s * Math.cos(th) * rx, ly = u * ry, lz = s * Math.sin(th) * rz;
+          if (type === 'ventricle' && ly < 0) { const tp = Math.max(0.26, 1 + ly * 0.64); lx *= tp; lz *= tp; }
+          const x = cx + lx * ct - ly * st, y = cy + lx * st + ly * ct, z = cz + lz;
+          const nx = (x - cx) / (rx * rx), ny = (y - cy) / (ry * ry), nz = (z - cz) / (rz * rz), nl = Math.hypot(nx, ny, nz) || 1;
+          anatHeartPts.push({ x, y, z, nx: nx / nl, ny: ny / nl, nz: nz / nl, type, u: 0 });
+        }
+      }
+      function addTube(fn, steps, rings, rFn, type) {
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps, p = fn(t), p2 = fn(Math.min(1, t + 0.01));
+          let tx = p2[0] - p[0], ty = p2[1] - p[1], tz = p2[2] - p[2], tl = Math.hypot(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl;
+          let ax = 0, ay = 0, az = 1; if (Math.abs(tz) > 0.9) { ax = 1; az = 0; }
+          let bx = ty * az - tz * ay, by = tz * ax - tx * az, bz = tx * ay - ty * ax, bl = Math.hypot(bx, by, bz) || 1; bx /= bl; by /= bl; bz /= bl;
+          const cx2 = ty * bz - tz * by, cy2 = tz * bx - tx * bz, cz2 = tx * by - ty * bx, r = rFn(t);
+          for (let j = 0; j < rings; j++) { const a = (j / rings) * Math.PI * 2, nx = Math.cos(a) * bx + Math.sin(a) * cx2, ny = Math.cos(a) * by + Math.sin(a) * cy2, nz = Math.cos(a) * bz + Math.sin(a) * cz2; anatHeartPts.push({ x: p[0] + nx * r, y: p[1] + ny * r, z: p[2] + nz * r, nx, ny, nz, type, u: t }); }
+        }
+      }
+      addEllipsoid(0.14, -0.18, 0.04, 0.58, 0.88, 0.50, 0.36, 2200, 'ventricle');
+      addEllipsoid(-0.24, -0.14, 0.14, 0.44, 0.70, 0.42, 0.25, 1400, 'ventricle');
+      addEllipsoid(-0.46, 0.38, 0.0, 0.32, 0.36, 0.30, -0.1, 560, 'atrium');
+      addEllipsoid(0.36, 0.42, -0.08, 0.28, 0.30, 0.28, 0.2, 500, 'atrium');
+      addTube((t) => { const a = Math.PI * 0.92 - t * Math.PI * 1.05; return [0.06 - Math.cos(a) * 0.31, 0.65 + Math.sin(a) * 0.48, -0.04 - t * 0.22]; }, 30, 16, () => 0.15, 'aorta');
+      addTube((t) => [-0.14 - t * 0.06, 1.03 + t * 0.30, -0.08], 10, 9, () => 0.058, 'aorta');
+      addTube((t) => [0.02, 1.07 + t * 0.31, -0.12], 10, 9, () => 0.052, 'aorta');
+      addTube((t) => [0.18 + t * 0.05, 1.03 + t * 0.28, -0.16], 10, 9, () => 0.052, 'aorta');
+      addTube((t) => [-0.46, 0.48 + t * 0.70, -0.06], 16, 11, () => 0.11, 'vein_big');
+      addTube((t) => [-0.10 + t * 0.58, 0.40 + t * 0.38, 0.24 - t * 0.14], 16, 11, () => 0.10, 'vein_big');
+      addTube((t) => [-0.18 + t * 0.38 + Math.sin(t * 7) * 0.04, 0.30 - t * 1.02, 0.52 - t * 0.18], 34, 6, () => 0.022, 'artery');
+      addTube((t) => [0.02 + t * 0.42 + Math.sin(t * 8) * 0.03, 0.14 - t * 0.62, 0.48 - t * 0.14], 26, 5, () => 0.017, 'artery');
+      addTube((t) => [-0.12 + t * 0.48 + Math.cos(t * 6) * 0.04, -0.06 - t * 0.48, 0.48 - t * 0.22], 24, 5, () => 0.016, 'artery');
+      addTube((t) => [-0.26 - t * 0.24 + Math.cos(t * 7) * 0.04, 0.18 - t * 0.66, 0.46 - t * 0.14], 26, 5, () => 0.018, 'vein_net');
+      addTube((t) => [-0.42 + t * 0.22 + Math.sin(t * 8) * 0.03, 0.02 - t * 0.52, 0.38 - t * 0.12], 22, 5, () => 0.016, 'vein_net');
+      addTube((t) => [0.06 - t * 0.26 + Math.cos(t * 6) * 0.03, -0.18 - t * 0.54, 0.44 - t * 0.12], 22, 5, () => 0.015, 'vein_net');
+      addTube((t) => [-0.14 + t * 0.34 + Math.cos(t * 8) * 0.04, 0.24 - t * 0.88, -0.44 + t * 0.10], 26, 5, () => 0.017, 'vein_net');
+
+      function renderAnatomicalHeart(lubDub, beat, time) {
+        const pulse = 1 + lubDub * 0.18 + beat * 0.06, lx = -0.35, ly = 0.65, lz = 0.68, wavePos = (time * 1.15) % 1;
+        for (let i = 0; i < anatHeartPts.length; i++) {
+          const p = anatHeartPts[i], s = p.type === 'ventricle' ? pulse : (1 + lubDub * 0.06);
+          const rnx = p.nx * cosY - p.nz * sinY, rnz1 = p.nx * sinY + p.nz * cosY, rny = p.ny * cosX - rnz1 * sinX, rnz = p.ny * sinX + rnz1 * cosX;
+          const light = clamp01(0.24 + Math.max(0, rnx * lx + rny * ly + rnz * lz) * 0.60 + Math.pow(1 - Math.max(0, rnz), 2.1) * 0.76 + lubDub * 0.26);
+          let r, g, b, ch;
+          if (p.type === 'artery') { const w = Math.exp(-Math.pow((p.u - wavePos) / 0.16, 2)); r = 255; g = Math.floor(65 + w * 185); b = Math.floor(60 + w * 150); ch = w > 0.35 ? 64 : 42; }
+          else if (p.type === 'vein_net') { const w = Math.exp(-Math.pow((p.u - ((wavePos + 0.35) % 1)) / 0.18, 2)); r = Math.floor(125 + w * 95); g = Math.floor(35 + w * 65); b = Math.floor(165 + w * 88); ch = w > 0.35 ? 35 : 43; }
+          else if (p.type === 'aorta') { r = Math.floor(208 + light * 47); g = Math.floor(42 + light * 88); b = Math.floor(72 + light * 82); ch = SHADE.charCodeAt(Math.min(8, Math.floor(light * 8))); }
+          else if (p.type === 'vein_big') { r = Math.floor(138 + light * 92); g = Math.floor(48 + light * 68); b = Math.floor(158 + light * 92); ch = SHADE.charCodeAt(Math.min(8, Math.floor(light * 8))); }
+          else { if (light > 0.68) { const tt = (light - 0.68) / 0.32; r = 255; g = Math.floor(105 + tt * 135); b = Math.floor(118 + tt * 118); } else { const tt = light / 0.68; r = Math.floor(128 + tt * 127); g = Math.floor(10 + tt * 86); b = Math.floor(28 + tt * 82); } ch = SHADE.charCodeAt(Math.min(8, Math.floor(light * 8))); }
+          plot3D(p.x * s, p.y * s, p.z * s, r, g, b, 0.68 + light * 0.32, ch);
+        }
+      }
+
+      // Диагональные руки (ASCII SDF) — базы жёстко привязаны к углам (0, H) и (W, 0)
+      function distToSeg(px, py, x1, y1, x2, y2) {
+        const vx = x2 - x1, vy = y2 - y1, wx = px - x1, wy = py - y1, c1 = wx * vx + wy * vy;
+        if (c1 <= 0) return { d: Math.hypot(px - x1, py - y1), t: 0 };
+        const c2 = vx * vx + vy * vy; if (c2 <= c1) return { d: Math.hypot(px - x2, py - y2), t: 1 };
+        const t = c1 / c2; return { d: Math.hypot(px - (x1 + t * vx), py - (y1 + t * vy)), t };
+      }
+
+      // Глубокая анатомическая модель руки (фаланги с сужением в суставах, костяшки, сухожилия, ногти, рельеф запястья)
+      function sampleHandSDF(px, py, curl, armLen) {
+        // [x1, y1, x2, y2, r1, r2, kind: 0=arm, 1=palm, 2=phalanx, 3=distal(nail)]
+        const segs = [
+          // Предплечье с анатомическим сужением к запястью (уходит далеко за край)
+          [-armLen, -0.06, -1.52, -0.02, 0.34, 0.24, 0],
+          [-1.52, -0.02, -1.16,  0.00, 0.24, 0.21, 0], // узкое запястье
+          // Кисть / пястье (трапеция с объёмом тенара и гипотенара)
+          [-1.16, -0.02, -0.74, -0.06, 0.21, 0.23, 1],
+          [-1.10,  0.09, -0.74,  0.14, 0.19, 0.22, 1],
+          [-0.96, -0.14, -0.72, -0.16, 0.15, 0.14, 1],
+          // Большой палец (2 фаланги + ноготь)
+          [-0.86, -0.11, -0.54, -0.33 + curl * 0.03, 0.105, 0.082, 2],
+          [-0.54, -0.33 + curl * 0.03, -0.30, -0.44 + curl * 0.05, 0.078, 0.056, 3],
+          // Указательный палец (3 отдельные фаланги с сужением на суставах)
+          [-0.70, -0.14, -0.44, -0.13 + curl * 0.02, 0.078, 0.068, 2],
+          [-0.44, -0.13 + curl * 0.02, -0.21, -0.09 + curl * 0.05, 0.066, 0.058, 2],
+          [-0.21, -0.09 + curl * 0.05,  0.00, -0.02 + curl * 0.08, 0.056, 0.044, 3],
+          // Средний палец (3 фаланги)
+          [-0.69, -0.01, -0.41,  0.02 + curl * 0.03, 0.080, 0.070, 2],
+          [-0.41,  0.02 + curl * 0.03, -0.18,  0.09 + curl * 0.06, 0.068, 0.058, 2],
+          [-0.18,  0.09 + curl * 0.06, -0.01,  0.18 + curl * 0.09, 0.056, 0.044, 3],
+          // Безымянный палец (3 фаланги)
+          [-0.72,  0.12, -0.48,  0.17 + curl * 0.04, 0.073, 0.063, 2],
+          [-0.48,  0.17 + curl * 0.04, -0.28,  0.25 + curl * 0.07, 0.061, 0.052, 2],
+          [-0.28,  0.25 + curl * 0.07, -0.13,  0.35 + curl * 0.10, 0.050, 0.039, 3],
+          // Мизинец (3 фаланги)
+          [-0.78,  0.23, -0.58,  0.30 + curl * 0.05, 0.064, 0.054, 2],
+          [-0.58,  0.30 + curl * 0.05, -0.43,  0.38 + curl * 0.08, 0.052, 0.044, 2],
+          [-0.43,  0.38 + curl * 0.08, -0.31,  0.48 + curl * 0.11, 0.042, 0.033, 3]
+        ];
+
+        let minD = 99, secondD = 99;
+        let isJoint = false, isNail = false, isTendon = false, isKnuckle = false;
+
+        for (let i = 0; i < segs.length; i++) {
+          const s = segs[i];
+          const res = distToSeg(px, py, s[0], s[1], s[2], s[3]);
+          let r = s[4] + (s[5] - s[4]) * res.t;
+          // Лёгкое анатомическое сужение на суставах фаланг (убирает эффект «сосиски»)
+          if (s[6] >= 2) r *= (0.94 + 0.08 * Math.sin(res.t * Math.PI));
+          const d = res.d - r;
+          if (d < minD) { secondD = minD; minD = d; }
+          else if (d < secondD) { secondD = d; }
+
+          // Складки на суставах фаланг
+          if (s[6] >= 2 && d < -0.004 && (res.t < 0.11 || (s[6] === 2 && res.t > 0.89))) {
+            isJoint = true;
+          }
+          // Контур ногтя с бликом на кончике последней фаланги
+          if (s[6] === 3 && d < -0.006 && res.t > 0.56 && res.t < 0.94 && res.d < r * 0.72) {
+            isNail = true;
+          }
+        }
+
+        // Анатомический рельеф на кисти и запястье (костяшки, сухожилия, складки ладони)
+        if (minD < -0.015) {
+          // Выраженные костяшки у оснований 4 пальцев
+          const knuckles = [[-0.71, -0.14], [-0.70, -0.01], [-0.73, 0.12], [-0.79, 0.23]];
+          for (let k = 0; k < knuckles.length; k++) {
+            if (Math.hypot(px - knuckles[k][0], py - knuckles[k][1]) < 0.048) isKnuckle = true;
+          }
+          // Расходящиеся сухожилия от запястья к костяшкам + рельеф запястья
+          if (px > -1.48 && px < -0.74) {
+            const t1 = Math.abs(py - (-0.02 + (px + 1.18) * -0.24));
+            const t2 = Math.abs(py - ( 0.01 + (px + 1.18) * -0.04));
+            const t3 = Math.abs(py - ( 0.05 + (px + 1.18) *  0.16));
+            const t4 = Math.abs(py - ( 0.09 + (px + 1.18) *  0.32));
+            if (t1 < 0.013 || t2 < 0.013 || t3 < 0.013 || t4 < 0.013) isTendon = true;
+            // Складка запястья
+            if (Math.abs(px + 1.17) < 0.018 && Math.abs(py) < 0.16) isJoint = true;
+          }
+        }
+
+        // Глубокая тень в стыках между пальцами
+        const inCrevice = (minD < 0 && secondD < 0.024);
+        return { d: minD, isJoint, isNail, isTendon, isKnuckle, inCrevice };
+      }
+
+      // Объёмная светотень: тонкий светлый ободок (rim light), дымчато-персиковый/лунный тон тела, глубокие тени в складках и блик ногтей
+      function shadeHandCell(col, row, h, lx, ly, alpha) {
+        const tip = lx > -0.16;
+        if (h.isNail) {
+          // Аккуратный ноготок с лёгким светлым бликом
+          plot2D(col, row, 255, 240, 232, alpha * 0.96, tip ? 39 : 46);
+          return;
+        }
+        if (h.isJoint || h.inCrevice) {
+          // Глубокая тёмная складка сустава / между пальцами
+          plot2D(col, row, 78, 36, 54, alpha * 0.92, h.inCrevice ? 58 : 45);
+          return;
+        }
+        if (h.d > -0.028) {
+          // Тонкий яркий ободок (rim light) по контуру и кончикам
+          plot2D(col, row, 252, 230, 224, alpha * 0.96, tip ? 42 : 43);
+          return;
+        }
+        if (h.isKnuckle) {
+          // Подсвеченная костяшка
+          plot2D(col, row, 232, 194, 188, alpha * 0.88, 61);
+          return;
+        }
+        if (h.isTendon) {
+          // Рельеф сухожилия на тыльной стороне кисти
+          plot2D(col, row, 206, 166, 166, alpha * 0.78, 45);
+          return;
+        }
+        // Дымчато-персиковый / лунный объём тела руки (НЕ выжигающий белый!)
+        const depth = clamp01(-h.d / 0.20);
+        const dirLight = clamp01(0.58 - ly * 0.48);
+        const sh = clamp01(0.28 + (1 - depth) * 0.34 + dirLight * 0.24);
+        plot2D(
+          col, row,
+          Math.floor(112 + sh * 102),
+          Math.floor(84 + sh * 86),
+          Math.floor(94 + sh * 84),
+          alpha * (0.44 + sh * 0.34),
+          SHADE.charCodeAt(Math.min(6, Math.floor(sh * 5.8)))
+        );
+      }
+
+      // Сглаженные состояния рук между кадрами (инерция — ноль дёрганья на любом FPS)
+      let handSmoothReach = 0, handSmoothCurlL = 0.55, handSmoothCurlR = 0.22, handLastLocalT = -1;
+
+      function renderDiagonalHandsASCII(localT, beat, dt) {
+        const p = clamp01(localT / 7.0);
+        let targetReach = 0, alpha = 1, spark = 0;
+
+        if (p < 0.48) {
+          targetReach = easeOutCubic(easeInOutCubic(p / 0.48));
+          alpha = easeOutCubic(clamp01(p * 3.6));
+          spark = easeInOutCubic(clamp01((targetReach - 0.72) / 0.28));
+        } else if (p < 0.65) {
+          const holdP = (p - 0.48) / 0.17;
+          targetReach = 1.0 + Math.sin(holdP * Math.PI) * 0.008;
+          spark = 0.88 + 0.12 * Math.sin(localT * 2.6);
+        } else {
+          // Чистый резкий ускоряющийся отход обратно в углы (без рывка на первом кадре)
+          const out = (p - 0.65) / 0.35;
+          const snap = Math.pow(clamp01(out / 0.62), 2.35);
+          targetReach = 1.0 - snap * 1.18;
+          alpha = 1 - easeInOutCubic(clamp01((out - 0.30) / 0.70));
+          spark = Math.max(0, 1 - out * 3.2);
+        }
+
+        const targetCurlL = 0.56 + Math.sin(localT * 1.25) * 0.13;
+        const targetCurlR = 0.22 + Math.sin(localT * 1.25 + 0.9) * 0.09;
+
+        if (handLastLocalT < 0 || Math.abs(localT - handLastLocalT) > 0.25) {
+          handSmoothReach = targetReach;
+          handSmoothCurlL = targetCurlL;
+          handSmoothCurlR = targetCurlR;
+        } else {
+          const kLerp = 1 - Math.exp(-Math.max(0.001, dt) * 13.0);
+          handSmoothReach += (targetReach - handSmoothReach) * kLerp;
+          handSmoothCurlL += (targetCurlL - handSmoothCurlL) * kLerp;
+          handSmoothCurlR += (targetCurlR - handSmoothCurlR) * kLerp;
+        }
+        handLastLocalT = localT;
+
+        const scale = Math.min(W, H) * 0.30;
+        const diagLen = Math.hypot(W, H);
+        const dx = W / diagLen, dy = -H / diagLen;  // направление (0, H) → (W, 0)
+        const nX = -dy, nY = dx;
+        const cx = W * 0.5, cy = H * 0.5;
+        const gapPx = (0.07 + (1 - handSmoothReach) * 1.08) * scale;
+        const tipLx = cx - dx * gapPx, tipLy = cy - dy * gapPx;
+        const tipRx = cx + dx * gapPx, tipRy = cy + dy * gapPx;
+        const armL = Math.hypot(tipLx, tipLy - H) / scale + 0.8;
+        const armR = Math.hypot(tipRx - W, tipRy) / scale + 0.8;
+        const band = scale * 0.76;
+
+        for (let row = 0; row < rows; row++) {
+          const sy = row * cellH + cellH * 0.5;
+          for (let col = 0; col < cols; col++) {
+            const sx = col * cellW + cellW * 0.5;
+            if (Math.abs(sx * nX + (sy - H) * nY) > band) continue;
+
+            const ax = sx - tipLx, ay = sy - tipLy;
+            const llx = (ax * dx + ay * dy) / scale, lly = (ax * nX + ay * nY) / scale;
+            if (llx < 0.35) {
+              const hL = sampleHandSDF(llx, lly, handSmoothCurlL, armL);
+              if (hL.d < 0.018) { shadeHandCell(col, row, hL, llx, lly, alpha); continue; }
+            }
+
+            const bx = sx - tipRx, by = sy - tipRy;
+            const rlx = -(bx * dx + by * dy) / scale, rly = (bx * nX + by * nY) / scale;
+            if (rlx < 0.35) {
+              const hR = sampleHandSDF(rlx, rly, handSmoothCurlR, armR);
+              if (hR.d < 0.018) shadeHandCell(col, row, hR, rlx, rly, alpha);
+            }
+          }
+        }
+
+        if (spark > 0.03) {
+          for (let i = 0; i < 24; i++) {
+            const ang = (i / 24) * Math.PI * 2 + localT * 1.4;
+            const rad = (0.04 + 0.13 * (0.5 + 0.5 * Math.sin(localT * 2.4 + i))) * (1 + beat * 0.25) * scale;
+            plot2D(Math.floor((cx + Math.cos(ang) * rad) / cellW), Math.floor((cy + Math.sin(ang) * rad) / cellH), 255, 224, 152, spark, i % 2 === 0 ? 42 : 183);
+          }
+        }
+      }
+
+      // =========================================================================
+      //  5) ПУЛЬС ЭКГ → СБОРКА ИСКР (под старт вокала на 0:47)
+      // =========================================================================
+      function ecgValue(x) {
+        const p = (x % 1 + 1) % 1;
+        if (p > 0.12 && p < 0.22) return 0.14 * Math.sin((p - 0.12) / 0.10 * Math.PI);
+        if (p > 0.30 && p < 0.34) return -0.22 * Math.sin((p - 0.30) / 0.04 * Math.PI);
+        if (p >= 0.34 && p < 0.39) return 1.0 * Math.sin((p - 0.34) / 0.05 * Math.PI);
+        if (p >= 0.39 && p < 0.43) return -0.34 * Math.sin((p - 0.39) / 0.04 * Math.PI);
+        if (p > 0.56 && p < 0.72) return 0.24 * Math.sin((p - 0.56) / 0.16 * Math.PI);
+        return 0;
+      }
+
+      function renderECGToSparks(localT, beat) {
+        const cx = W * 0.5, cy = H * 0.49, amp = Math.min(W, H) * 0.20;
+        const burst = clamp01((localT - 3.6) / 2.4);
+        const headX = Math.min(1, localT / 3.4);
+
+        if (burst < 0.98) {
+          const lineA = 1 - easeInOutCubic(burst);
+          const steps = cols;
+          for (let col = 0; col < steps; col++) {
+            const u = col / steps;
+            if (u > headX) break;
+            const yVal = ecgValue(u * 2.2 - localT * 0.35) * amp;
+            const row = Math.floor((cy - yVal) / cellH);
+            const distHead = headX - u;
+            const bright = Math.exp(-distHead * 6.5) + 0.32;
+            const lum = clamp01(bright + beat * 0.2);
+            plot2D(col, row, 255, Math.floor(85 + lum * 165), Math.floor(110 + lum * 130), lineA * lum, distHead < 0.03 ? 64 : (Math.abs(yVal) > amp * 0.4 ? 35 : 45));
+            if (Math.abs(yVal) > amp * 0.25) plot2D(col, row + 1, 255, 65, 95, lineA * 0.45, 46);
+          }
+        }
+        // Рой тёплых искр, который мягко собирается в контур будущего сердца
+        if (burst > 0.05) {
+          const scale = Math.min(W, H) * 0.34;
+          for (let i = 0; i < 160; i++) {
+            const tH = (i / 160) * Math.PI * 2;
+            const [hx, hy] = heartXY(tH);
+            const tx = cx + hx * scale * 1.12;
+            const ty = cy - hy * scale * 1.12;
+            const rx = (Math.sin(i * 12.7) * 0.5 + 0.5) * W;
+            const ry = cy + Math.cos(i * 7.3) * amp * 1.5;
+            const f = easeInOutCubic(burst);
+            const px = rx + (tx - rx) * f;
+            const py = ry + (ty - ry) * f;
+            plot2D(Math.floor(px / cellW), Math.floor(py / cellH), 255, 165 + (i % 65), 85, clamp01(burst * 1.4), i % 2 === 0 ? 42 : 43);
+          }
+        }
+      }
+
+      // =========================================================================
+      //  6) СЕРДЦЕ ИЗ 120 ЯЗЫКОВ (БЕЗ ЦЕНТРАЛЬНОЙ БЕЛОЙ НАДПИСИ, СТРОГИЙ minGap!)
+      // =========================================================================
+      function heartXY(t) {
+        return [
+          16 * Math.pow(Math.sin(t), 3) / 15.5,
+          (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 15.5
+        ];
+      }
+
+      let h120Nodes = [];
+
+      // Геометрия сердца: пропорции подстраиваются под ПК и вертикальный телефон
+      function heartGeom() {
+        const sX = Math.min(W * 0.46, H * 0.46);
+        const sY = sX * 0.92;
+        return { sX, sY, cx: W * 0.5, cy: H * 0.5 - 0.165 * sY };
+      }
+
+      function measureW(txt, fs) {
+        artCtx.font = `700 ${fs.toFixed(1)}px Georgia, 'Times New Roman', serif`;
+        return artCtx.measureText(txt).width;
+      }
+
+      // Точный полигон сердца (120 вершин) + непрерывная ASCII-окантовка (260 точек)
+      const HEART_POLY = [];
+      for (let i = 0; i < 120; i++) HEART_POLY.push(heartXY((i / 120) * Math.PI * 2));
+      const HEART_RIM_PTS = [];
+      for (let i = 0; i < 260; i++) {
+        const [hx, hy] = heartXY((i / 260) * Math.PI * 2);
+        HEART_RIM_PTS.push({ x: hx * 1.035, y: hy * 1.035, ch: i % 6 === 0 ? '*' : (i % 3 === 0 ? '+' : '·') });
+      }
+
+      function pointInHeartNorm(nx, ny, scaleR) {
+        const x = nx / scaleR, y = ny / scaleR;
+        let inside = false;
+        for (let i = 0, j = HEART_POLY.length - 1; i < HEART_POLY.length; j = i++) {
+          const xi = HEART_POLY[i][0], yi = HEART_POLY[i][1];
+          const xj = HEART_POLY[j][0], yj = HEART_POLY[j][1];
+          if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) inside = !inside;
+        }
+        return inside;
+      }
+
+      // Внешние кольца из 120 уникальных языков (строго внутри силуэта без торчащих хвостов)
+      // + полное заполнение центральной области аккуратными читаемыми рядами «I love you» / «i love you»
+      function tryHeartLayout(fs, g, force) {
+        const nodes = [];
+        const boxes = [];
+        const pad = Math.max(1.4, fs * 0.22);
+        const overlapArea = (px, py, pw, ph) => {
+          let sum = 0;
+          for (let i = 0; i < boxes.length; i++) {
+            const q = boxes[i];
+            const ox = (pw + q.w) * 0.5 + pad - Math.abs(px - q.x);
+            if (ox <= 0) continue;
+            const oy = (ph + q.h) * 0.5 + pad - Math.abs(py - q.y);
+            if (oy <= 0) continue;
+            sum += ox * oy;
+          }
+          return sum;
+        };
+        const boxInsideHeart = (px, py, pw, ph, maxR) => {
+          if (px - pw / 2 < 4 || px + pw / 2 > W - 4 || py - ph / 2 < 4 || py + ph / 2 > H - 4) return false;
+          const x1 = (px - pw * 0.48 - g.cx) / g.sX, x2 = (px + pw * 0.48 - g.cx) / g.sX;
+          const y1 = (g.cy - (py - ph * 0.44)) / g.sY, y2 = (g.cy - (py + ph * 0.44)) / g.sY;
+          return pointInHeartNorm(x1, y1, maxR) && pointInHeartNorm(x2, y1, maxR) &&
+                 pointInHeartNorm(x1, y2, maxR) && pointInHeartNorm(x2, y2, maxR);
+        };
+
+        const total = LOVE_120.length;
+        let li = 0;
+
+        // Внешние кольца из 120 уникальных языков (строго внутри r <= 1.00 — никаких вылезающих хвостов)
+        const rings = [
+          { r: 0.91, fsMul: 0.98, phase: 'outline', steps: 960, offset: 0.00 },
+          { r: 0.80, fsMul: 0.93, phase: 'fill',    steps: 780, offset: 0.14 },
+          { r: 0.69, fsMul: 0.90, phase: 'fill',    steps: 640, offset: 0.29 },
+          { r: 0.58, fsMul: 0.88, phase: 'fill',    steps: 520, offset: 0.44 },
+          { r: 0.47, fsMul: 0.86, phase: 'fill',    steps: 420, offset: 0.59 }
+        ];
+
+        for (let ri = 0; ri < rings.length && li < total; ri++) {
+          const rg = rings[ri];
+          const rFs = fs * rg.fsMul;
+          for (let s = 0; s < rg.steps && li < total; s++) {
+            const t = ((s / rg.steps) + rg.offset) * Math.PI * 2;
+            const [hx, hy] = heartXY(t);
+            const fx = hx * rg.r, fy = hy * rg.r;
+            const px = g.cx + fx * g.sX, py = g.cy - fy * g.sY;
+            const txt = LOVE_120[li];
+            const w = measureW(txt, rFs), h = rFs * 1.18;
+            if (boxInsideHeart(px, py, w, h, 1.01) && overlapArea(px, py, w, h) === 0) {
+              boxes.push({ x: px, y: py, w, h });
+              nodes.push({ x: fx, y: fy, text: txt, phase: rg.phase, fs: rFs, r01: rg.r });
+              li++;
+            }
+          }
+        }
+
+        // Оставшиеся из 120 уникальных языков доукладываем внутри сердца
+        if (li < total) {
+          if (!force) return null;
+          const extraFs = fs * 0.84;
+          while (li < total) {
+            const txt = LOVE_120[li];
+            const w = measureW(txt, extraFs), h = extraFs * 1.15;
+            let best = null, bestOv = Infinity;
+            for (let k = 0; k < 260; k++) {
+              const rF = 0.14 + ((k * 0.6180339) % 1) * 0.78;
+              const [hx, hy] = heartXY((k / 260) * Math.PI * 2 * 5);
+              const fx = hx * rF, fy = hy * rF;
+              const px = g.cx + fx * g.sX, py = g.cy - fy * g.sY;
+              if (!boxInsideHeart(px, py, w, h, 1.01)) continue;
+              const ov = overlapArea(px, py, w, h);
+              if (ov < bestOv) { bestOv = ov; best = { fx, fy, px, py, rF }; if (ov === 0) break; }
+            }
+            if (!best) best = { fx: 0, fy: 0, px: g.cx, py: g.cy, rF: 0.1 };
+            boxes.push({ x: best.px, y: best.py, w, h });
+            nodes.push({ x: best.fx, y: best.fy, text: txt, phase: 'fill', fs: extraFs, r01: best.rF });
+            li++;
+          }
+        }
+
+        // ЗАПОЛНЕНИЕ ЦЕНТРАЛЬНОЙ ОБЛАСТИ: аккуратные читаемые ряды «I love you» / «i love you» — никакой пустой дыры!
+        const cFs = fs * 0.94;
+        const rowStep = cFs * 1.48;
+        const sampleW = measureW('I love you', cFs);
+        const colStep = sampleW + Math.max(8, cFs * 0.9);
+        const yMin = g.cy - g.sY * 0.85, yMax = g.cy + g.sY * 0.95;
+        let rowIdx = 0;
+        for (let py = yMin; py <= yMax; py += rowStep) {
+          const shift = (rowIdx % 2) * (colStep * 0.5);
+          for (let px = g.cx - g.sX + shift; px <= g.cx + g.sX; px += colStep) {
+            const txt = ((rowIdx + Math.round(px / colStep)) % 2 === 0) ? 'I love you' : 'i love you';
+            const w = measureW(txt, cFs), h = cFs * 1.18;
+            if (!boxInsideHeart(px, py, w, h, 0.96)) continue;
+            if (overlapArea(px, py, w, h) === 0) {
+              boxes.push({ x: px, y: py, w, h });
+              const fx = (px - g.cx) / g.sX, fy = (g.cy - py) / g.sY;
+              const rEst = clamp01(Math.hypot(fx, fy));
+              nodes.push({ x: fx, y: fy, text: txt, phase: 'center', fs: cFs, r01: rEst });
+            }
+          }
+          rowIdx++;
+        }
+
+        let outlineCount = 0;
+        for (let i = 0; i < nodes.length; i++) if (nodes[i].phase === 'outline') outlineCount++;
+        let oi = 0;
+        for (let i = 0; i < nodes.length; i++) {
+          const n = nodes[i];
+          if (n.phase === 'outline') { n.order = oi / Math.max(1, outlineCount); oi++; }
+          else if (n.phase === 'fill') { n.order = clamp01(1 - n.r01 / 0.86); }
+          else { n.order = clamp01(0.45 + (1 - n.r01) * 0.55); }
+          const c = HEART_PALETTE[i % HEART_PALETTE.length];
+          n.r = c[0]; n.g = c[1]; n.b = c[2];
+        }
+        return nodes;
+      }
+
+      function buildHeart120Layout() {
+        const g = heartGeom();
+        let fs = Math.max(6.8, Math.min(13.2, g.sX * 0.034));
+        for (let attempt = 0; attempt < 11; attempt++) {
+          const res = tryHeartLayout(fs, g, attempt === 10);
+          if (res) { h120Nodes = res; return; }
+          fs = Math.max(5.8, fs * 0.91);
+        }
+      }
+
+      // Аккуратное тонкое свечение без размывающего огромного эха 2.4× — каждая надпись читается чётко
+      function drawGlowText(targetCtx, text, x, y, baseFs, r, g, b, alpha) {
+        targetCtx.textAlign = 'center';
+        targetCtx.textBaseline = 'middle';
+        targetCtx.font = `700 ${(baseFs * 1.14).toFixed(1)}px Georgia, 'Times New Roman', serif`;
+        targetCtx.fillStyle = `rgba(${r},${g},${b},${(alpha * 0.24).toFixed(3)})`;
+        targetCtx.fillText(text, x, y);
+        targetCtx.font = `700 ${baseFs.toFixed(1)}px Georgia, 'Times New Roman', serif`;
+        targetCtx.fillStyle = `rgba(${r},${g},${b},${alpha.toFixed(3)})`;
+        targetCtx.fillText(text, x, y);
+      }
+
+      // Тайминг: чёткий ASCII-контур + все 120 языков и заполненный центр проявляются к 4.0 с и спокойно дышат до 8.1 с
+      function renderHeart120(localT, beat) {
+        const leave = localT > 8.1 ? clamp01((localT - 8.1) / 0.9) : 0;
+        const alphaAll = 1 - easeInOutCubic(leave); if (alphaAll <= 0.02) return;
+        const g = heartGeom();
+        const k = 1 + beat * 0.025;
+
+        // 1) Непрерывная тонкая светящаяся окантовка из ASCII-точек/символов строго по heart_xy(t)
+        const rimProg = clamp01(localT / 1.5);
+        const rimCount = Math.floor(HEART_RIM_PTS.length * rimProg);
+        artCtx.font = `700 ${Math.min(W, H) < 520 ? 9 : 11}px 'Courier New', monospace`;
+        artCtx.textAlign = 'center';
+        artCtx.textBaseline = 'middle';
+        for (let i = 0; i < rimCount; i++) {
+          const rp = HEART_RIM_PTS[i];
+          const tw = 0.72 + 0.28 * Math.sin(localT * 4.0 + i * 0.35);
+          const col = HEART_PALETTE[i % HEART_PALETTE.length];
+          artCtx.fillStyle = `rgba(${col[0]},${Math.min(255, col[1] + 55)},${Math.min(255, col[2] + 45)},${(alphaAll * tw * 0.92).toFixed(3)})`;
+          artCtx.fillText(rp.ch, g.cx + rp.x * g.sX * k, g.cy - rp.y * g.sY * k);
+        }
+
+        // 2) 120 уникальных языков + заполненный центр «I love you» / «i love you»
+        for (let i = 0; i < h120Nodes.length; i++) {
+          const n = h120Nodes[i];
+          const appear = n.phase === 'outline'
+            ? clamp01((localT - n.order * 1.35) / 0.35)
+            : clamp01((localT - (1.40 + n.order * 2.20)) / 0.40);
+          if (appear <= 0.02) continue;
+          const a = appear * alphaAll * (0.86 + 0.14 * Math.sin(localT * 2.8 + i));
+          drawGlowText(artCtx, n.text, g.cx + n.x * g.sX * k, g.cy - n.y * g.sY * k, n.fs, n.r, n.g, n.b, a);
+        }
+      }
+
+      window.addEventListener('resize', resize);
+      resize();
+
+      // Пыльца / пепел
+      const dust = Array.from({ length: 68 }, () => ({
+        x: Math.random(), y: Math.random(), r: Math.random() * 1.6 + 0.4,
+        vy: Math.random() * 0.0002 + 0.00005, vx: (Math.random() - 0.5) * 0.00007,
+        alpha: Math.random() * 0.34 + 0.08, warm: Math.random() > 0.42, petal: Math.random() > 0.85
+      }));
+
+      // =========================================================================
+      //  ГЛАВНЫЙ ЦИКЛ РЕНДЕРА
+      // =========================================================================
+      let lastScene = 'lily';
+
+      function render(now) {
+        requestAnimationFrame(render);
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameNow) * 0.001));
+        lastFrameNow = now;
+        const time = now * 0.001;
+        const t = getCurrentTime(dt);
+
+        if (started) {
+          barFill.style.width = `${(t / DURATION) * 100}%`;
+          timeCur.textContent = fmtTime(t);
+          updateAudioDynamics(t);
+          updateTextScenes(t);
+        }
+
+        const scene = getScene(t);
+        if (scene !== lastScene) {
+          lastScene = scene;
+          dbgBtns.forEach((b) => b.classList.toggle('active', b.getAttribute('data-scene') === scene));
+        }
+
+        smoothBeat += (getBeatEnergy(t) - smoothBeat) * 0.2;
+
+        const hbCycleLen = 0.87, hbPos = (time % hbCycleLen) / hbCycleLen;
+        const lubDub = Math.exp(-Math.pow((hbPos - 0.13) / 0.044, 2)) + 0.68 * Math.exp(-Math.pow((hbPos - 0.30) / 0.048, 2));
+        if (started && !isPaused && !ended && scene === 'heart_real') {
+          const cycIdx = Math.floor(time / hbCycleLen);
+          if (cycIdx !== lastBeatCycleIndex) { lastBeatCycleIndex = cycIdx; triggerHeartbeatSound(); }
+        } else lastBeatCycleIndex = -1;
+
+        curYaw += (targetYaw - curYaw) * 0.06; curPitch += (targetPitch - curPitch) * 0.06;
+        zBuf.fill(-1e9); aBuf.fill(0); artCtx.clearRect(0, 0, W, H);
+
+        const minDim = Math.min(W, H), cx = W * 0.5, cy = H * 0.48;
+        let usedAscii = false;
+
+        if (scene === 'lily') {
+          usedAscii = true;
+          const localT = started ? t : 2.5;
+          setCam(time * 0.85 + curYaw * 0.4, 1.48 + curPitch * 0.18, minDim * 0.84, cx, cy, 3.85);
+          renderLily(localT, smoothBeat, time);
+        } else if (scene === 'eye') {
+          usedAscii = true;
+          renderCrimsonEye(t - T_EYE, time, smoothBeat);
+        } else if (scene === 'lips') {
+          usedAscii = true;
+          renderLipsASCII(t - T_LIPS, smoothBeat);
+        } else if (scene === 'peony') {
+          usedAscii = true;
+          const localT = t - T_PEONY;
+          setCam(time * 0.55 + curYaw, 1.15 + Math.sin(time * 0.6) * 0.08 + curPitch * 0.4, minDim * 0.80, cx, cy, 3.72);
+          renderFlowerASCII(peonyPts, false, easeOutCubic(clamp01(localT / 1.9)), localT > 3.6 ? clamp01((localT - 3.6) / 1.4) : 0, time, smoothBeat);
+        } else if (scene === 'eyes_tear') {
+          usedAscii = true;
+          renderTwoEyesWithTear(t - T_EYES_TEAR, time, smoothBeat);
+        } else if (scene === 'heart_real') {
+          usedAscii = true;
+          setCam(Math.sin(time * 0.52) * 0.36 + curYaw, 0.08 + curPitch * 0.4, minDim * 0.88, cx, cy, 3.35);
+          renderAnatomicalHeart(lubDub, smoothBeat, time);
+        } else if (scene === 'rose') {
+          usedAscii = true;
+          const localT = t - T_ROSE;
+          setCam(-time * 0.48 + curYaw, 0.36 + Math.sin(time * 0.4) * 0.06 + curPitch * 0.4, minDim * 0.84, cx, cy + minDim * 0.04, 3.55);
+          renderFlowerASCII(rosePts, true, 0.28 + easeOutCubic(clamp01(localT / 1.9)) * 0.74, localT > 3.4 ? clamp01((localT - 3.4) / 1.6) : 0, time, smoothBeat);
+        } else if (scene === 'hands') {
+          usedAscii = true;
+          renderDiagonalHandsASCII(t - T_HANDS, smoothBeat, dt);
+        } else if (scene === 'ecg') {
+          usedAscii = true;
+          renderECGToSparks(t - T_ECG, smoothBeat);
+        } else if (scene === 'heart_langs') {
+          renderHeart120(t - T_HEART_LANGS, smoothBeat);
+        }
+
+        if (usedAscii) {
+          artCtx.font = `700 ${Math.round(cellH)}px 'Courier New', Consolas, monospace`;
+          artCtx.textBaseline = 'top'; artCtx.textAlign = 'left';
+          for (let row = 0; row < rows; row++) {
+            const y = row * cellH, off = row * cols;
+            for (let col = 0; col < cols; col++) {
+              const idx = off + col, a = aBuf[idx];
+              if (a <= 0.03) continue;
+              const ch = chBuf[idx]; if (ch <= 32) continue;
+              artCtx.fillStyle = `rgba(${rBuf[idx]},${gBuf[idx]},${bBuf[idx]},${a.toFixed(3)})`;
+              artCtx.fillText(String.fromCharCode(ch), col * cellW, y);
+            }
+          }
+        }
+
+        // Glow downscale/upscale
+        glowACtx.clearRect(0, 0, glowA.width, glowA.height);
+        glowACtx.drawImage(artCanvas, 0, 0, glowA.width, glowA.height);
+        glowBCtx.clearRect(0, 0, glowB.width, glowB.height);
+        glowBCtx.drawImage(glowA, 0, 0, glowB.width, glowB.height);
+
+        // Фон
+        ctx.fillStyle = scene === 'heart_langs' ? 'rgb(10, 5, 8)' : '#000';
+        ctx.fillRect(0, 0, W, H);
+
+        // Живая ASCII-сетка +, =, - и малиновые диагональные /// + боковая атмосфера ghost girl
+        renderLivingBackground(time, smoothBeat, scene);
+        renderSideAtmosphere(time, dt, smoothBeat, scene);
+
+        // Атмосферная аура
+        const auraR = minDim * (0.50 + (scene === 'heart_real' ? lubDub * 0.16 : smoothBeat * 0.09));
+        const aura = ctx.createRadialGradient(cx, cy, 4, cx, cy, auraR);
+        if (scene === 'eye' || scene === 'lips' || scene === 'heart_real' || scene === 'rose' || scene === 'ecg') {
+          aura.addColorStop(0, `rgba(215, 22, 48, ${(0.20 + smoothBeat * 0.08 + (scene === 'heart_real' ? lubDub * 0.12 : 0)).toFixed(3)})`);
+          aura.addColorStop(1, 'rgba(0,0,0,0)');
+        } else if (scene === 'heart_langs') {
+          aura.addColorStop(0, `rgba(255, 90, 40, ${(0.16 + smoothBeat * 0.08).toFixed(3)})`);
+          aura.addColorStop(1, 'rgba(0,0,0,0)');
+        } else if (scene === 'eyes_tear') {
+          aura.addColorStop(0, 'rgba(185, 165, 215, 0.14)');
+          aura.addColorStop(1, 'rgba(0,0,0,0)');
+        } else if (scene === 'hands' || scene === 'final') {
+          aura.addColorStop(0, 'rgba(255, 190, 128, 0.11)');
+          aura.addColorStop(1, 'rgba(0,0,0,0)');
+        } else if (scene === 'letter') {
+          aura.addColorStop(0, 'rgba(135, 42, 74, 0.08)');
+          aura.addColorStop(1, 'rgba(0,0,0,0)');
+        } else {
+          aura.addColorStop(0, `rgba(255, 130, 190, ${(0.16 + smoothBeat * 0.08).toFixed(3)})`);
+          aura.addColorStop(1, 'rgba(0,0,0,0)');
+        }
+        ctx.fillStyle = aura; ctx.fillRect(0, 0, W, H);
+
+        // Частицы / искры / редкие лепестки
+        const dustMul = (scene === 'letter' || scene === 'final') ? 0.55 : 1.0;
+        for (let i = 0; i < dust.length; i++) {
+          const d = dust[i];
+          d.y -= d.vy * (16 + smoothBeat * 16); d.x += d.vx * 16;
+          if (d.y < -0.02) { d.y = 1.02; d.x = Math.random(); }
+          if (d.x < -0.02) d.x = 1.02; if (d.x > 1.02) d.x = -0.02;
+          const tw = 0.55 + 0.45 * Math.sin(time * 1.9 + i);
+          ctx.fillStyle = d.warm ? `rgba(255, 210, 155, ${(d.alpha * tw * dustMul).toFixed(3)})` : `rgba(255, 165, 205, ${(d.alpha * tw * dustMul).toFixed(3)})`;
+          if (d.petal) ctx.fillRect(d.x * W, d.y * H, d.r * 2.2, d.r * 0.9);
+          else { ctx.beginPath(); ctx.arc(d.x * W, d.y * H, d.r, 0, Math.PI * 2); ctx.fill(); }
+        }
+
+        if (scene !== 'letter' && scene !== 'final') {
+          ctx.save(); ctx.globalCompositeOperation = 'lighter';
+          const g1 = scene === 'hands' ? 0.24 : (scene === 'heart_langs' ? 0.32 : (0.72 + smoothBeat * 0.2));
+          const g2 = scene === 'hands' ? 0.14 : (scene === 'heart_langs' ? 0.16 : (0.46 + smoothBeat * 0.14));
+          ctx.globalAlpha = g1; ctx.drawImage(glowA, 0, 0, W, H);
+          ctx.globalAlpha = g2; ctx.drawImage(glowB, 0, 0, W, H);
+          ctx.restore();
+        }
+        ctx.drawImage(artCanvas, 0, 0, W, H);
+        if (scanPattern) { ctx.fillStyle = scanPattern; ctx.fillRect(0, 0, W, H); }
+      }
+
+      requestAnimationFrame(render);
+    })();
+  </script>
+</body>
+</html>
